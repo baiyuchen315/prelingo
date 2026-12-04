@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Netflix 中文字幕翻译 (Netflix ZH Subs)",
+  "version": "0.1.0",
+  "description": "把 Netflix 正在播放的字幕实时翻译成中文，显示为双语字幕。免费、开源（MIT）。",
+  "permissions": ["storage"],
+  "host_permissions": ["https://translate.googleapis.com/*"],
+  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.netflix.com/*"],
+      "js": ["settings.js", "content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Netflix 中文字幕"
+  }
+}

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Netflix 中文字幕</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header>
+    <h1>Netflix 中文字幕</h1>
+    <label class="switch">
+      <input type="checkbox" id="enabled" />
+      <span></span>
+    </label>
+  </header>
+
+  <section>
+    <label>翻译引擎
+      <select id="engine">
+        <option value="google">Google 翻译（免费）</option>
+        <option value="llm">AI 模型（OpenAI 兼容接口）</option>
+      </select>
+    </label>
+
+    <label>目标语言
+      <select id="targetLang">
+        <option value="zh-CN">简体中文</option>
+        <option value="zh-TW">繁体中文</option>
+      </select>
+    </label>
+  </section>
+
+  <section id="llmBox">
+    <label>接口地址
+      <input id="apiBaseUrl" type="url" placeholder="https://api.openai.com/v1" />
+    </label>
+    <label>模型
+      <input id="apiModel" type="text" placeholder="例如 deepseek-chat、qwen2.5:7b" />
+    </label>
+    <label>API Key
+      <input id="apiKey" type="password" placeholder="本地模型可留空" autocomplete="off" />
+    </label>
+    <button id="saveApi">保存 AI 设置</button>
+  </section>
+
+  <section>
+    <label>位置
+      <select id="position">
+        <option value="above">原字幕上方</option>
+        <option value="below">原字幕下方</option>
+      </select>
+    </label>
+    <label>字号 <span id="fontSizeVal"></span>
+      <input id="fontSize" type="range" min="16" max="48" step="1" />
+    </label>
+    <label>颜色
+      <input id="textColor" type="color" />
+    </label>
+    <label class="row">
+      <input id="hideOriginal" type="checkbox" /> 只显示中文
+    </label>
+  </section>
+
+  <p id="status"></p>
+  <script src="settings.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
