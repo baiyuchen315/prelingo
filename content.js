@@ -336,7 +336,8 @@
     'position:fixed', 'left:50%', 'transform:translateX(-50%)', 'z-index:2147483647',
     'max-width:82vw', 'padding:2px 10px', 'text-align:center', 'white-space:pre-line',
     'pointer-events:none', 'font-weight:600', 'line-height:1.35',
-    'font-family:"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",sans-serif',
+    // 先用系统界面字体，中日韩、阿拉伯、泰文等再按 lang 属性回落到对应字体
+    'font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans","Apple SD Gothic Neo","Noto Sans","Noto Sans CJK SC","Microsoft YaHei",sans-serif',
     'text-shadow:0 0 3px #000,0 0 3px #000,1px 1px 2px #000'
   ].join(';');
 
@@ -391,6 +392,8 @@
       return;
     }
     el.textContent = text;
+    el.lang = isError ? 'zh-CN' : settings.targetLang; // 让浏览器选对字形（比如中日汉字）
+    el.dir = 'auto';                                    // 阿拉伯语、希伯来语从右往左
     el.dataset.error = isError ? '1' : '';
     el.style.fontSize = (isError ? 16 : settings.fontSize) + 'px';
     el.style.color = isError ? '#ff7875' : settings.textColor;

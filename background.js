@@ -16,7 +16,7 @@ async function getSettings() {
 }
 
 function langName(code) {
-  return code === 'zh-TW' ? '繁体中文' : '简体中文';
+  return nzsLang(code).prompt;
 }
 
 function isLocalUrl(url) {

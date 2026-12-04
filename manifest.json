@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "视频中文字幕翻译 (ZH Subs)",
-  "version": "0.3.1",
-  "description": "把 Netflix、YouTube、Prime Video、Disney+ 等网站的字幕实时翻译成中文，显示为双语字幕。整集提前翻译，零延迟。免费、开源（MIT）。",
+  "name": "视频双语字幕翻译 (ZH Subs)",
+  "version": "0.4.0",
+  "description": "把 Netflix、YouTube、Prime Video、Disney+ 等网站的字幕实时翻译成中文或其他 20 多种语言，显示为双语字幕。整集提前翻译，零延迟。免费、开源（MIT）。",
   "permissions": [
     "storage"
   ],
@@ -66,6 +66,6 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "中文字幕翻译"
+    "default_title": "双语字幕翻译"
   }
 }

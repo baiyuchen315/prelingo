@@ -1,6 +1,6 @@
-# 视频中文字幕翻译（ZH Subs）
+# 视频双语字幕翻译（ZH Subs）
 
-一个免费、开源的 Chrome 插件：把 Netflix、YouTube、Prime Video、Disney+ 等网站正在播放的字幕**实时翻译成中文**，和原字幕一起显示成双语字幕。适合在没有中文字幕的地区看剧（比如美区 Netflix 的《绝命毒师》），也适合看英文网课。
+一个免费、开源的 Chrome 插件：把 Netflix、YouTube、Prime Video、Disney+ 等网站正在播放的字幕**实时翻译成中文**（也支持其他 20 多种语言），和原字幕一起显示成双语字幕。适合在没有中文字幕的地区看剧（比如美区 Netflix 的《绝命毒师》），也适合看英文网课。
 
 ## 支持的网站
 
@@ -24,7 +24,8 @@
 - 两种翻译引擎
   - **Google 翻译**：免费，不需要注册或 key，装好即用
   - **AI 模型**：任意 OpenAI 兼容接口，例如 OpenAI、DeepSeek、OpenRouter，或者本地的 Ollama / LM Studio。批量翻译时整段一起送，译文更连贯
-- 简体 / 繁体可选；可调字号、颜色、位置和上下微调；中文按视频居中（不受侧边栏影响）；可以只显示中文
+- **23 种目标语言**：简体中文、繁體中文、English、日本語、한국어、Español、Français、Deutsch、Italiano、Português、Русский、Українська、Polski、Nederlands、Türkçe、العربية、עברית、हिन्दी、ไทย、Tiếng Việt、Bahasa Indonesia、Bahasa Melayu、Filipino。原字幕语言自动识别。阿拉伯语、希伯来语从右往左显示
+- 可调字号、颜色、位置和上下微调；中文按视频居中（不受侧边栏影响）；可以只显示中文
 - 支持全屏；同一句只翻译一次（缓存）
 
 ## 安装（开发者模式）
@@ -83,6 +84,7 @@ Edge、Arc、Brave 等 Chromium 浏览器同样适用。
 
 - [x] 预取整集字幕文件，提前翻译，做到零延迟
 - [x] 支持 YouTube、Prime Video、Disney+、Udemy、Coursera、Vimeo
+- [x] 支持 20 多种目标语言
 - [ ] 支持 Max、Hulu 等更多网站
 - [ ] 单词点击查词
 - [ ] 发布到 Chrome 网上应用店

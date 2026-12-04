@@ -27,6 +27,8 @@ function refreshUi() {
 }
 
 async function init() {
+  for (const l of NZS_LANGS) $('targetLang').add(new Option(l.label, l.code));
+
   const s = await chrome.storage.sync.get(NZS_DEFAULTS);
   const { apiKey = '' } = await chrome.storage.local.get('apiKey');
 
