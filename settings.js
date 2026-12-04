@@ -8,6 +8,7 @@ const NZS_DEFAULTS = {
   textColor: '#ffd666',      // 中文字幕颜色
   position: 'above',         // 'above' 原字幕上方 | 'below' 原字幕下方
   hideOriginal: false,       // 只显示中文
+  offsetY: 0,                // 上下微调（px），正数往上
   apiBaseUrl: 'https://api.openai.com/v1',
   apiModel: ''
 };

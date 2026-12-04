@@ -357,17 +357,28 @@
     el.style.top = '';
     el.style.bottom = '';
     const vh = window.innerHeight;
+    const offset = Number(settings.offsetY) || 0; // 正数往上，负数往下
+
+    // 水平方向：按视频居中，宽度不超过视频（非全屏时视频不在窗口中间，比如 YouTube 右侧有推荐栏）
+    const vr = mainVideo()?.getBoundingClientRect();
+    if (vr && vr.width > 0) {
+      el.style.left = vr.left + vr.width / 2 + 'px';
+      el.style.maxWidth = Math.round(vr.width * 0.92) + 'px';
+    } else {
+      el.style.left = '50%';
+      el.style.maxWidth = '82vw';
+    }
 
     if (!rect) {
-      el.style.bottom = '12vh';
+      el.style.bottom = `calc(12vh + ${offset}px)`;
       return;
     }
     if (settings.hideOriginal || rect.top === rect.bottom) {
-      el.style.bottom = Math.max(vh - rect.bottom, 0) + 'px';
+      el.style.bottom = Math.max(vh - rect.bottom + offset, 0) + 'px';
     } else if (settings.position === 'below') {
-      el.style.top = rect.bottom + 6 + 'px';
+      el.style.top = Math.max(rect.bottom + 6 - offset, 0) + 'px';
     } else {
-      el.style.bottom = vh - rect.top + 6 + 'px';
+      el.style.bottom = Math.max(vh - rect.top + 6 + offset, 0) + 'px';
     }
   }
 

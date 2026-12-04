@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const simpleFields = ['enabled', 'engine', 'targetLang', 'position', 'fontSize', 'textColor', 'hideOriginal'];
+const simpleFields = ['enabled', 'engine', 'targetLang', 'position', 'offsetY', 'fontSize', 'textColor', 'hideOriginal'];
 
 function setStatus(text, isError = false) {
   $('status').textContent = text;
@@ -22,6 +22,8 @@ function writeValue(id, value) {
 function refreshUi() {
   $('llmBox').style.display = $('engine').value === 'llm' ? 'grid' : 'none';
   $('fontSizeVal').textContent = $('fontSize').value + 'px';
+  const off = Number($('offsetY').value);
+  $('offsetYVal').textContent = off === 0 ? '' : off > 0 ? `↑${off}px` : `↓${-off}px`;
 }
 
 async function init() {
