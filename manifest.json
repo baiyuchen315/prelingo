@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Prelingo – Pre-Translated Dual Subtitles. Free, Open Source, No API Key",
   "short_name": "Prelingo",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Free, open-source dual subtitles for Netflix, YouTube & more. Whole episodes pre-translated for zero delay. No API key.",
   "permissions": [
     "storage"
@@ -67,6 +67,17 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Prelingo"
+    "default_title": "Prelingo",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
   }
 }

@@ -1,3 +1,5 @@
+<img src="icons/icon128.png" width="96" alt="Prelingo">
+
 # Prelingo
 
 **Free, open-source dual subtitles for Netflix, YouTube & more. Whole episodes are pre-translated, so there's zero delay. No API key, no account.**
