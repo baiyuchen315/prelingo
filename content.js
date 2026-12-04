@@ -1,5 +1,6 @@
 (() => {
   const P = NzsSubtitleParser;
+  const site = nzsSiteFor(location.hostname);
 
   let settings = { ...NZS_DEFAULTS };
   let overlay = null;
@@ -8,10 +9,12 @@
   let requestId = 0;
   let scheduled = false;
   let errorTimer = null;
+  let debounceTimer = null;
   const history = []; // 最近几句原文，给 AI 引擎逐句翻译时当上下文
 
   // ---------- 整集预翻译 ----------
   const tracks = new Map();      // 字幕文件哈希 -> cues
+  const timedByVideo = new Map(); // YouTube：视频 ID -> 最近截到的字幕
   const pre = new Map();         // 规范化原文 -> 译文
   const progress = { total: 0, done: 0, failed: 0 };
   let prefetchGen = 0;
@@ -22,6 +25,7 @@
   const STORE_PREFIX = 'nzs-tt-';
   const STORE_INDEX = 'nzs-tt-index';
   const STORE_KEEP = 30;
+  const STORE_MIN_CUES = 20; // 分段下载的小字幕文件（如 Disney+）不单独存
 
   const engineKey = () => `${settings.engine}|${settings.targetLang}|${settings.apiModel}`;
 
@@ -52,14 +56,30 @@
   // ---------- 接收 page-hook.js 截到的字幕文件 ----------
   window.addEventListener('message', (e) => {
     if (e.source !== window || e.data?.source !== 'nzs-subtitle-file') return;
-    onSubtitleFile(e.data.text);
+    onSubtitleFile(e.data.text, e.data.url);
   });
   window.postMessage({ source: 'nzs-ready' }, '*'); // 让 page-hook 补发之前截到的文件
 
-  function onSubtitleFile(text) {
-    const cues = P.parse(text);
-    if (cues.length < 3) return;
+  function videoIdFromUrl(url) {
+    try {
+      return new URL(url, location.href).searchParams.get('v') || '';
+    } catch {
+      return '';
+    }
+  }
+
+  function onSubtitleFile(text, url) {
+    const cues = P.parse(text, url);
+    if (!cues.length) return;
     const id = P.hash(cues.map((c) => c.text).join('\n'));
+
+    if (site.timed) {
+      const vid = videoIdFromUrl(url) || site.videoId();
+      if (vid) timedByVideo.set(vid, cues); // 最近一次截到的就是当前选中的字幕语言
+      lastText = '';
+      schedule();
+    }
+
     if (tracks.has(id)) return;
     tracks.set(id, cues);
     prefetchTrack(id, cues, prefetchGen);
@@ -96,7 +116,7 @@
 
   // 从当前播放位置开始翻译，先翻接下来要看到的
   function orderFromNow(cues) {
-    const t = document.querySelector('video')?.currentTime || 0;
+    const t = mainVideo()?.currentTime || 0;
     const i = Math.max(0, cues.findIndex((c) => c.begin >= t - 5));
     return cues.slice(i).concat(cues.slice(0, i));
   }
@@ -120,6 +140,7 @@
 
   async function prefetchTrack(id, cues, gen) {
     const storeKey = STORE_PREFIX + P.hash(engineKey() + '|' + id);
+    const persist = cues.length >= STORE_MIN_CUES;
 
     // 去重：同一句只翻一次
     const seen = new Set();
@@ -130,10 +151,11 @@
       seen.add(n);
       lines.push(c.text);
     }
+    if (!lines.length) return;
     progress.total += lines.length;
 
-    // 以前看过这一集：直接用存下来的译文
-    const stored = await loadStored(storeKey);
+    // 以前看过：直接用存下来的译文
+    const stored = persist ? await loadStored(storeKey) : null;
     if (gen !== prefetchGen) return;
     if (stored) {
       for (const [n, t] of Object.entries(stored)) pre.set(n, t);
@@ -145,6 +167,7 @@
     const result = {};
     const chunks = makeChunks(lines);
     let next = 0;
+    let failed = 0;
 
     async function worker() {
       while (next < chunks.length) {
@@ -168,16 +191,17 @@
           progress.done += chunk.length;
         } else {
           progress.failed += chunk.length;
+          failed += chunk.length;
         }
         schedule(); // 当前这句可能刚好翻好了
       }
     }
 
     await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-    if (gen === prefetchGen && progress.failed === 0) saveStored(storeKey, result);
+    if (persist && gen === prefetchGen && failed === 0) saveStored(storeKey, result);
   }
 
-  // 在预翻译表里查当前画面上的字幕
+  // 在预翻译表里查当前字幕
   function lookup(text, parts) {
     const whole = pre.get(P.normalize(text));
     if (whole) return whole;
@@ -192,42 +216,139 @@
   // ---------- 弹窗查询进度 ----------
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg?.type !== 'nzs-status') return false;
-    sendResponse({ tracks: tracks.size, ...progress });
+    if (window !== window.top && !mainVideo()) return false; // 没有视频的 iframe 不回答
+    sendResponse({ site: site.name, tracks: tracks.size, ...progress });
     return false;
   });
 
-  // ---------- 读取 Netflix 当前字幕 ----------
-  function readSubtitle() {
-    const root = document.querySelector('.player-timedtext');
-    if (!root) return { text: '', parts: [], rect: null };
+  // ---------- 查找元素（含 Shadow DOM） ----------
+  let shadowRoots = [];
+  let shadowScanAt = 0;
 
-    const boxes = root.querySelectorAll('.player-timedtext-text-container');
-    const parts = [];
-    let rect = null;
+  function collectShadowRoots() {
+    const now = Date.now();
+    if (now - shadowScanAt < 2000) return shadowRoots;
+    shadowScanAt = now;
+    const found = [];
+    const walk = (root) => {
+      root.querySelectorAll('*').forEach((el) => {
+        if (el.shadowRoot) {
+          found.push(el.shadowRoot);
+          walk(el.shadowRoot);
+        }
+      });
+    };
+    walk(document);
+    shadowRoots = found;
+    return found;
+  }
 
-    boxes.forEach((box) => {
-      const t = (box.innerText || box.textContent || '').trim();
-      if (!t) return;
-      parts.push(t);
-      const r = box.getBoundingClientRect();
-      if (r.width && r.height) {
-        rect = rect
-          ? { top: Math.min(rect.top, r.top), bottom: Math.max(rect.bottom, r.bottom) }
-          : { top: r.top, bottom: r.bottom };
+  function queryAll(selector) {
+    if (!selector) return [];
+    const out = Array.from(document.querySelectorAll(selector));
+    if (site.shadow) collectShadowRoots().forEach((r) => out.push(...r.querySelectorAll(selector)));
+    return out;
+  }
+
+  function mainVideo() {
+    let best = null;
+    let bestArea = 0;
+    for (const v of site.shadow ? queryAll('video') : document.querySelectorAll('video')) {
+      const r = v.getBoundingClientRect();
+      const area = r.width * r.height;
+      if (area > bestArea) {
+        best = v;
+        bestArea = area;
       }
-    });
+    }
+    return best;
+  }
 
-    return { text: parts.join('\n'), parts, rect };
+  // ---------- 读取当前字幕 ----------
+  function unionRect(elements) {
+    let rect = null;
+    for (const el of elements) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      rect = rect
+        ? { top: Math.min(rect.top, r.top), bottom: Math.max(rect.bottom, r.bottom) }
+        : { top: r.top, bottom: r.bottom };
+    }
+    return rect;
+  }
+
+  // 找不到字幕元素时，按视频底部 12% 处放置
+  function videoRect() {
+    const v = mainVideo();
+    if (!v) return null;
+    const r = v.getBoundingClientRect();
+    if (!r.height) return null;
+    const y = r.bottom - r.height * 0.12;
+    return { top: y, bottom: y };
+  }
+
+  const textOf = (el) => (el.innerText || el.textContent || '').trim();
+
+  function readTimed() {
+    if (!site.captionsOn?.() || document.querySelector('.ad-showing')) return { text: '', parts: [], rect: null };
+    const cues = timedByVideo.get(site.videoId());
+    const v = mainVideo();
+    if (!cues || !v) return null;
+    const parts = P.activeAt(cues, v.currentTime).map((c) => c.text);
+    return {
+      text: parts.join('\n'),
+      parts,
+      rect: unionRect(queryAll(site.parts)) || videoRect()
+    };
+  }
+
+  function readDom() {
+    const els = queryAll(site.parts).filter((el) => textOf(el));
+    if (!els.length) return null;
+    const parts = els.map(textOf);
+    return { text: parts.join('\n'), parts, rect: unionRect(els) || videoRect() };
+  }
+
+  // 通用：HTML5 原生字幕轨
+  function readTextTracks() {
+    const v = mainVideo();
+    if (!v) return null;
+    for (const track of v.textTracks || []) {
+      if (track.mode !== 'showing' && track.mode !== 'hidden') continue;
+      const cues = Array.from(track.activeCues || []);
+      if (!cues.length) continue;
+      const parts = cues.map((c) => (c.text || '').replace(/<[^>]+>/g, '').trim()).filter(Boolean);
+      if (parts.length) return { text: parts.join('\n'), parts, rect: videoRect() };
+    }
+    return null;
+  }
+
+  function readSubtitle() {
+    if (site.timed) {
+      const timed = readTimed();
+      if (timed) return timed;
+    }
+    return readDom() || readTextTracks() || { text: '', parts: [], rect: null };
   }
 
   // ---------- 叠加层 ----------
+  const OVERLAY_STYLE = [
+    'position:fixed', 'left:50%', 'transform:translateX(-50%)', 'z-index:2147483647',
+    'max-width:82vw', 'padding:2px 10px', 'text-align:center', 'white-space:pre-line',
+    'pointer-events:none', 'font-weight:600', 'line-height:1.35',
+    'font-family:"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",sans-serif',
+    'text-shadow:0 0 3px #000,0 0 3px #000,1px 1px 2px #000'
+  ].join(';');
+
   function ensureOverlay() {
     if (!overlay) {
       overlay = document.createElement('div');
       overlay.id = 'nzs-overlay';
+      overlay.style.cssText = OVERLAY_STYLE + ';display:none';
     }
-    // 全屏时必须挂在全屏元素里才看得见
-    const host = document.fullscreenElement || document.body;
+    // 全屏时必须挂在全屏元素里才看得见；全屏元素自带 Shadow DOM 时挂进它的 shadowRoot
+    const fs = document.fullscreenElement;
+    const host = fs ? fs.shadowRoot || fs : document.body || document.documentElement;
     if (overlay.parentNode !== host) host.appendChild(overlay);
     return overlay;
   }
@@ -241,7 +362,7 @@
       el.style.bottom = '12vh';
       return;
     }
-    if (settings.hideOriginal) {
+    if (settings.hideOriginal || rect.top === rect.bottom) {
       el.style.bottom = Math.max(vh - rect.bottom, 0) + 'px';
     } else if (settings.position === 'below') {
       el.style.top = rect.bottom + 6 + 'px';
@@ -255,12 +376,14 @@
     if (!text) {
       el.style.display = 'none';
       el.textContent = '';
+      el.dataset.error = '';
       return;
     }
     el.textContent = text;
-    el.classList.toggle('nzs-error', isError);
-    el.style.fontSize = settings.fontSize + 'px';
-    el.style.color = isError ? '' : settings.textColor;
+    el.dataset.error = isError ? '1' : '';
+    el.style.fontSize = (isError ? 16 : settings.fontSize) + 'px';
+    el.style.color = isError ? '#ff7875' : settings.textColor;
+    el.style.opacity = isError ? '0.85' : '1';
     el.style.display = 'block';
     place(el, rect);
   }
@@ -269,62 +392,12 @@
     render('[翻译失败] ' + message, rect, true);
     clearTimeout(errorTimer);
     errorTimer = setTimeout(() => {
-      if (overlay?.classList.contains('nzs-error')) render('', null);
+      if (overlay?.dataset.error) render('', null);
     }, 4000);
   }
 
   // ---------- 主流程 ----------
-  async function update() {
-    scheduled = false;
-
-    if (!settings.enabled) {
-      render('', null);
-      return;
-    }
-
-    const { text, parts, rect } = readSubtitle();
-
-    if (text === lastText) {
-      if (!text) return;
-      // 还在等逐句翻译时，预翻译刚好完成：立刻换上
-      if (!lastTranslation) {
-        const hit = lookup(text, parts);
-        if (hit) {
-          requestId++;
-          lastTranslation = hit;
-          render(hit, rect);
-          return;
-        }
-      }
-      // 字幕没变，只跟随位置（进出全屏、控制栏出现等）
-      if (lastTranslation && overlay?.style.display === 'block' && !overlay.classList.contains('nzs-error')) {
-        ensureOverlay();
-        place(overlay, rect);
-      }
-      return;
-    }
-
-    lastText = text;
-    lastTranslation = '';
-
-    if (!text) {
-      render('', null);
-      return;
-    }
-
-    history.push(text);
-    if (history.length > 10) history.shift();
-
-    // 1. 预翻译表里有：零延迟
-    const hit = lookup(text, parts);
-    if (hit) {
-      requestId++;
-      lastTranslation = hit;
-      render(hit, rect);
-      return;
-    }
-
-    // 2. 没有（还没翻到 / 没截到字幕文件）：逐句实时翻译
+  async function translateNow(text, rect) {
     const id = ++requestId;
     const context = history.slice(-4, -1);
 
@@ -349,6 +422,72 @@
     render(resp.translation, current.rect || rect);
   }
 
+  function update() {
+    scheduled = false;
+
+    if (!settings.enabled) {
+      if (overlay?.style.display === 'block') render('', null);
+      lastText = '';
+      return;
+    }
+
+    const { text, parts, rect } = readSubtitle();
+
+    if (text === lastText) {
+      if (!text) return;
+      // 还在等逐句翻译时，预翻译刚好完成：立刻换上
+      if (!lastTranslation) {
+        const hit = lookup(text, parts);
+        if (hit) {
+          requestId++;
+          clearTimeout(debounceTimer);
+          lastTranslation = hit;
+          render(hit, rect);
+          return;
+        }
+      }
+      // 字幕没变，只跟随位置（进出全屏、控制栏出现等）
+      if (lastTranslation && overlay?.style.display === 'block' && !overlay.dataset.error) {
+        ensureOverlay();
+        place(overlay, rect);
+      }
+      return;
+    }
+
+    lastText = text;
+    lastTranslation = '';
+    clearTimeout(debounceTimer);
+
+    if (!text) {
+      requestId++;
+      render('', null);
+      return;
+    }
+
+    history.push(text);
+    if (history.length > 10) history.shift();
+
+    // 1. 预翻译表里有：零延迟
+    const hit = lookup(text, parts);
+    if (hit) {
+      requestId++;
+      lastTranslation = hit;
+      render(hit, rect);
+      return;
+    }
+
+    // 2. 没有：逐句实时翻译（逐词滚动的网站等文字稳定后再翻）
+    requestId++;
+    if (overlay?.style.display === 'block' && !overlay.dataset.error) render('', null);
+    if (site.debounceMs) {
+      debounceTimer = setTimeout(() => {
+        if (lastText === text && !lastTranslation) translateNow(text, rect);
+      }, site.debounceMs);
+    } else {
+      translateNow(text, rect);
+    }
+  }
+
   function schedule() {
     if (scheduled) return;
     scheduled = true;
@@ -360,6 +499,8 @@
     subtree: true,
     characterData: true
   });
+  // 按时间显示的字幕、Shadow DOM 里的变化，MutationObserver 看不到：定时检查
+  setInterval(schedule, 150);
 
   document.addEventListener('fullscreenchange', () => {
     if (overlay) ensureOverlay();

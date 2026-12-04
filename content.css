@@ -1,29 +1,16 @@
-#nzs-overlay {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2147483647;
-  display: none;
-  max-width: 82vw;
-  padding: 2px 10px;
-  text-align: center;
-  white-space: pre-line;
-  pointer-events: none;
-  font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
-  font-weight: 600;
-  line-height: 1.35;
-  text-shadow:
-    0 0 3px #000,
-    0 0 3px #000,
-    1px 1px 2px #000;
-}
+/* 叠加层的样式写在 content.js 里（内联），这样在 Shadow DOM 里也能生效 */
 
-#nzs-overlay.nzs-error {
-  color: #ff7875;
-  font-size: 16px !important;
-  opacity: 0.85;
-}
-
-html.nzs-hide-original .player-timedtext {
+/* 只显示中文：隐藏各网站的原字幕 */
+html.nzs-hide-original .player-timedtext,
+html.nzs-hide-original .ytp-caption-window-container,
+html.nzs-hide-original .atvwebplayersdk-captions-overlay,
+html.nzs-hide-original [data-purpose="captions-cue-text"],
+html.nzs-hide-original .vjs-text-track-display,
+html.nzs-hide-original .vp-captions {
   opacity: 0 !important;
+}
+
+html.nzs-hide-original video::cue {
+  color: transparent !important;
+  background: transparent !important;
 }

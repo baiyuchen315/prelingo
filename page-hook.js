@@ -14,7 +14,12 @@
     const s = clean(head);
     return s.startsWith('<?xml') || s.startsWith('<tt') || s.startsWith('WEBVTT');
   };
-  const isSubtitle = (text) => /<tt[\s>]/.test(text) || clean(text).startsWith('WEBVTT');
+  // YouTube 的字幕接口：返回 JSON（json3）或 XML（srv3）
+  const isTimedTextUrl = (url) => /\/api\/timedtext/.test(String(url || ''));
+  const isSubtitle = (text, url) =>
+    /<tt[\s>]/.test(text) ||
+    clean(text).startsWith('WEBVTT') ||
+    (isTimedTextUrl(url) && /"events"|<timedtext/.test(text));
 
   // 字幕文件可能在插件脚本就绪前就下载完了：先存着，插件就绪时再补发
   const captured = [];
@@ -24,7 +29,7 @@
   }
 
   function emit(text, url) {
-    if (!isSubtitle(text)) return;
+    if (!isSubtitle(text, url)) return;
     const file = { text, url: String(url || '') };
     captured.push(file);
     if (captured.length > 20) captured.shift();
@@ -38,7 +43,7 @@
   function fromBuffer(buf, url) {
     if (!buf || buf.byteLength > MAX_BYTES) return;
     const head = decoder.decode(new Uint8Array(buf, 0, Math.min(256, buf.byteLength)));
-    if (looksLikeSubtitle(head)) emit(decoder.decode(buf), url);
+    if (looksLikeSubtitle(head) || isTimedTextUrl(url)) emit(decoder.decode(buf), url);
   }
 
   // ---- XMLHttpRequest ----
@@ -56,7 +61,9 @@
         const type = this.responseType;
         if (type === '' || type === 'text') {
           const t = this.responseText;
-          if (t && t.length < MAX_BYTES && looksLikeSubtitle(t.slice(0, 256))) emit(t, this.__nzsUrl);
+          if (t && t.length < MAX_BYTES && (looksLikeSubtitle(t.slice(0, 256)) || isTimedTextUrl(this.__nzsUrl))) {
+            emit(t, this.__nzsUrl);
+          }
         } else if (type === 'arraybuffer') {
           fromBuffer(this.response, this.__nzsUrl);
         }
@@ -75,7 +82,7 @@
       const reader = res.body.getReader();
       const first = await reader.read();
       if (first.done || !first.value) return;
-      if (!looksLikeSubtitle(decoder.decode(first.value.slice(0, 256)))) {
+      if (!looksLikeSubtitle(decoder.decode(first.value.slice(0, 256))) && !isTimedTextUrl(url)) {
         reader.cancel();
         return;
       }
@@ -106,8 +113,11 @@
   window.fetch = async function (...args) {
     const res = await origFetch.apply(this, args);
     try {
+      // fetch(new Request(...)) 时 res.url 可能为空，用请求地址补上
+      const reqUrl = typeof args[0] === 'string' ? args[0] : args[0]?.url;
+      if (!res.url && reqUrl) Object.defineProperty(res, '__nzsUrl', { value: reqUrl });
       const len = Number(res.headers.get('content-length') || 0);
-      if (res.ok && res.body && (!len || len < MAX_BYTES)) peek(res.clone(), res.url);
+      if (res.ok && res.body && (!len || len < MAX_BYTES)) peek(res.clone(), res.url || res.__nzsUrl);
     } catch {
       /* 忽略 */
     }
