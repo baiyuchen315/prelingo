@@ -1,6 +1,18 @@
-# 视频双语字幕翻译（ZH Subs）
+# Prelingo
 
-一个免费、开源的 Chrome 插件：把 Netflix、YouTube、Prime Video、Disney+ 等网站正在播放的字幕**实时翻译成中文**（也支持其他 20 多种语言），和原字幕一起显示成双语字幕。适合在没有中文字幕的地区看剧（比如美区 Netflix 的《绝命毒师》），也适合看英文网课。
+**Free, open-source dual subtitles for Netflix, YouTube & more. Whole episodes are pre-translated, so there's zero delay. No API key, no account.**
+
+- **Pre-translated**: grabs the episode's subtitle file and translates it all before you get there
+- **Free**: uses free Google Translate by default — no API key, no sign-up, no ads
+- **Open source**: MIT licensed
+- **23 target languages**, 7 sites (Netflix, YouTube, Prime Video, Disney+, Udemy, Coursera, Vimeo)
+- Optional: plug in any OpenAI-compatible model, including local ones (Ollama, LM Studio)
+
+---
+
+## 中文说明
+
+Prelingo 是一个免费、开源的 Chrome 插件：把 Netflix、YouTube、Prime Video、Disney+ 等网站正在播放的字幕**提前翻译**成中文（也支持其他 20 多种语言），和原字幕一起显示成双语字幕。不用 API key，不用注册。适合在没有中文字幕的地区看剧（比如美区 Netflix 的《绝命毒师》），也适合看外语网课。
 
 ## 支持的网站
 
@@ -93,7 +105,7 @@ Edge、Arc、Brave 等 Chromium 浏览器同样适用。
 
 ## 免责声明
 
-本项目与 Netflix、YouTube、Amazon、Disney 等公司无关。仅供个人学习和观看辅助使用。
+Prelingo 与 Netflix、YouTube、Amazon、Disney 等公司无关。仅供个人学习和观看辅助使用。
 
 ## 许可证
 
