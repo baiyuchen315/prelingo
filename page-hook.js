@@ -1,0 +1,116 @@
+// 运行在页面主环境（MAIN world）。
+// Netflix 开启字幕时会一次性下载整集字幕文件（TTML / WebVTT）。
+// 这里拦截 XHR 和 fetch 的响应，发现字幕文件就转交给插件的 content script。
+(() => {
+  if (window.__nzsHooked) return;
+  window.__nzsHooked = true;
+
+  const TAG = 'nzs-subtitle-file';
+  const MAX_BYTES = 5 * 1024 * 1024;
+  const decoder = new TextDecoder('utf-8');
+
+  const clean = (s) => s.replace(/^﻿/, '').trimStart();
+  const looksLikeSubtitle = (head) => {
+    const s = clean(head);
+    return s.startsWith('<?xml') || s.startsWith('<tt') || s.startsWith('WEBVTT');
+  };
+  const isSubtitle = (text) => /<tt[\s>]/.test(text) || clean(text).startsWith('WEBVTT');
+
+  // 字幕文件可能在插件脚本就绪前就下载完了：先存着，插件就绪时再补发
+  const captured = [];
+
+  function post(file) {
+    window.postMessage({ source: TAG, text: file.text, url: file.url }, '*');
+  }
+
+  function emit(text, url) {
+    if (!isSubtitle(text)) return;
+    const file = { text, url: String(url || '') };
+    captured.push(file);
+    if (captured.length > 20) captured.shift();
+    post(file);
+  }
+
+  window.addEventListener('message', (e) => {
+    if (e.source === window && e.data?.source === 'nzs-ready') captured.forEach(post);
+  });
+
+  function fromBuffer(buf, url) {
+    if (!buf || buf.byteLength > MAX_BYTES) return;
+    const head = decoder.decode(new Uint8Array(buf, 0, Math.min(256, buf.byteLength)));
+    if (looksLikeSubtitle(head)) emit(decoder.decode(buf), url);
+  }
+
+  // ---- XMLHttpRequest ----
+  const origOpen = XMLHttpRequest.prototype.open;
+  const origSend = XMLHttpRequest.prototype.send;
+
+  XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+    this.__nzsUrl = url;
+    return origOpen.call(this, method, url, ...rest);
+  };
+
+  XMLHttpRequest.prototype.send = function (...args) {
+    this.addEventListener('load', () => {
+      try {
+        const type = this.responseType;
+        if (type === '' || type === 'text') {
+          const t = this.responseText;
+          if (t && t.length < MAX_BYTES && looksLikeSubtitle(t.slice(0, 256))) emit(t, this.__nzsUrl);
+        } else if (type === 'arraybuffer') {
+          fromBuffer(this.response, this.__nzsUrl);
+        }
+      } catch {
+        /* 忽略，不能影响播放器 */
+      }
+    });
+    return origSend.apply(this, args);
+  };
+
+  // ---- fetch ----
+  const origFetch = window.fetch;
+
+  async function peek(res, url) {
+    try {
+      const reader = res.body.getReader();
+      const first = await reader.read();
+      if (first.done || !first.value) return;
+      if (!looksLikeSubtitle(decoder.decode(first.value.slice(0, 256)))) {
+        reader.cancel();
+        return;
+      }
+      const chunks = [first.value];
+      let total = first.value.length;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        total += value.length;
+        if (total > MAX_BYTES) {
+          reader.cancel();
+          return;
+        }
+      }
+      const all = new Uint8Array(total);
+      let offset = 0;
+      for (const c of chunks) {
+        all.set(c, offset);
+        offset += c.length;
+      }
+      emit(decoder.decode(all), url);
+    } catch {
+      /* 忽略 */
+    }
+  }
+
+  window.fetch = async function (...args) {
+    const res = await origFetch.apply(this, args);
+    try {
+      const len = Number(res.headers.get('content-length') || 0);
+      if (res.ok && res.body && (!len || len < MAX_BYTES)) peek(res.clone(), res.url);
+    } catch {
+      /* 忽略 */
+    }
+    return res;
+  };
+})();

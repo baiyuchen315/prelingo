@@ -70,4 +70,31 @@ async function init() {
   });
 }
 
+// 当前 Netflix 标签页的整集预翻译进度
+async function showPrefetch() {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.id) return;
+    const s = await chrome.tabs.sendMessage(tab.id, { type: 'nzs-status' });
+    if (!s) return;
+    const el = $('prefetch');
+    if (!s.tracks) {
+      el.textContent = '未截到字幕文件：开启字幕后刷新页面';
+      el.style.color = '#8c8c8c';
+    } else if (s.failed) {
+      el.textContent = `整集预翻译：${s.done} / ${s.total} 句（${s.failed} 句失败，播放时逐句补翻）`;
+      el.style.color = '#d46b08';
+    } else {
+      el.textContent = s.done >= s.total
+        ? `整集已预翻译（${s.total} 句）`
+        : `整集预翻译中：${s.done} / ${s.total} 句`;
+      el.style.color = '';
+    }
+  } catch {
+    /* 当前不是 Netflix 页面 */
+  }
+}
+
 init();
+showPrefetch();
+setInterval(showPrefetch, 1000);
