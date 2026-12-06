@@ -1,0 +1,227 @@
+// Story-aware disambiguation with Chrome's on-device model (Prompt API / Gemini Nano).
+//
+// Machine translators see one line at a time, so they pick a word's most common
+// dictionary sense ("cartel" -> the economics term). Before translating, we let the
+// on-device model read the episode once and list words that mean something else in
+// this story, each with a clearer rewrite that keeps the original word
+// ("cartel" -> "drug cartel"). The rewrites are applied to the source lines before
+// they go to the translator. The model only works in en/ja/es/de/fr, which is fine:
+// it never writes the translation, only clarifies the original.
+const NzsContext = (() => {
+  const hasApi = typeof self.LanguageModel !== 'undefined';
+  const LANGS = new Set(['en', 'ja', 'es', 'de', 'fr']);
+  const MAX_CHARS = 12000; // how much of the episode the model reads
+  const MIN_CONFIDENCE = 0.7;
+
+  // status: idle | ready | needs-click | downloading | reading | unsupported | unsupported-lang | error
+  const state = { status: hasApi ? 'idle' : 'unsupported', progress: 0, setting: '', terms: 0 };
+  let onReady = () => {};
+  let armed = false;
+  let downloading = null;
+
+  const base = (code) => String(code || '').toLowerCase().split(/[-_]/)[0];
+  const opts = (lang) => ({
+    expectedInputs: [{ type: 'text', languages: [lang] }],
+    expectedOutputs: [{ type: 'text', languages: [lang] }]
+  });
+
+  const SYSTEM =
+    'You help a subtitle translator. You read the subtitles of one episode of a show or video. ' +
+    'Machine translators translate one line at a time and pick the most common dictionary meaning of a word, ' +
+    'so words that mean something else in this story get mistranslated. ' +
+    'Your job: (1) describe the setting in one short sentence; ' +
+    '(2) list words or short phrases from the subtitles whose meaning HERE differs from their most common meaning, ' +
+    'for example "cartel" meaning a drug-trafficking organization, "cook" meaning to manufacture drugs, ' +
+    '"blue" meaning a blue-colored drug product. For each, give a rewrite in the same language as the subtitles ' +
+    'that KEEPS the original word and adds a few clarifying words, for example "cartel" -> "drug cartel", ' +
+    '"cook" -> "cook meth". Never list character names or place names. Never list words that are already clear. ' +
+    'Only list terms you are confident about, with a confidence from 0 to 1. At most 20 terms.';
+
+  const SCHEMA = {
+    type: 'object',
+    properties: {
+      setting: { type: 'string' },
+      terms: {
+        type: 'array',
+        maxItems: 20,
+        items: {
+          type: 'object',
+          properties: {
+            term: { type: 'string' },
+            rewrite: { type: 'string' },
+            confidence: { type: 'number' }
+          },
+          required: ['term', 'rewrite', 'confidence']
+        }
+      }
+    },
+    required: ['setting', 'terms']
+  };
+
+  function startDownload(lang) {
+    if (downloading) return downloading;
+    state.status = 'downloading';
+    state.progress = 0;
+    downloading = self.LanguageModel.create({
+      ...opts(lang),
+      monitor(m) {
+        m.addEventListener('downloadprogress', (e) => {
+          state.progress = Math.round((e.loaded || 0) * 100);
+        });
+      }
+    })
+      .then((s) => {
+        s.destroy?.();
+        state.status = 'ready';
+        onReady();
+        return true;
+      })
+      .catch(() => {
+        state.status = 'error';
+        downloading = null;
+        return false;
+      });
+    return downloading;
+  }
+
+  function armForClick(lang) {
+    state.status = 'needs-click';
+    if (armed) return;
+    armed = true;
+    const go = () => {
+      window.removeEventListener('pointerdown', go, true);
+      window.removeEventListener('keydown', go, true);
+      armed = false;
+      startDownload(lang);
+    };
+    window.addEventListener('pointerdown', go, true);
+    window.addEventListener('keydown', go, true);
+  }
+
+  // Is the model usable for this source language right now? Starts the download when needed.
+  async function ensure(source) {
+    if (!hasApi) {
+      state.status = 'unsupported';
+      return false;
+    }
+    const lang = base(source);
+    if (!LANGS.has(lang)) {
+      state.status = 'unsupported-lang';
+      return false;
+    }
+    let avail;
+    try {
+      avail = await self.LanguageModel.availability(opts(lang));
+    } catch {
+      avail = 'unavailable';
+    }
+    if (avail === 'available') return true;
+    if (avail === 'unavailable') {
+      state.status = 'unsupported';
+      return false;
+    }
+    if (navigator.userActivation?.isActive) startDownload(lang);
+    else armForClick(lang);
+    return false;
+  }
+
+  // Spread the sample across the whole episode, not just the opening scene
+  function sample(lines) {
+    const all = lines.join('\n');
+    if (all.length <= MAX_CHARS) return all;
+    const step = all.length / MAX_CHARS;
+    const out = [];
+    let used = 0;
+    for (let i = 0; i < lines.length && used < MAX_CHARS; i += Math.max(1, Math.round(step))) {
+      out.push(lines[i]);
+      used += lines[i].length + 1;
+    }
+    return out.join('\n');
+  }
+
+  const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const isLatin = (s) => /^[\p{Script=Latin}\p{N}\s'’-]+$/u.test(s);
+
+  function termRegex(term) {
+    // Latin words: whole words only. CJK: plain substring (no spaces between words).
+    return isLatin(term)
+      ? new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(term)}(?![\\p{L}\\p{N}])`, 'giu')
+      : new RegExp(escapeRe(term), 'gu');
+  }
+
+  // Keep only safe, useful rewrites
+  function validate(terms, text) {
+    const seen = new Set();
+    const out = [];
+    for (const t of terms || []) {
+      const term = String(t.term || '').trim();
+      const rewrite = String(t.rewrite || '').trim();
+      const key = term.toLowerCase();
+      if (!term || !rewrite || seen.has(key)) continue;
+      if (!(Number(t.confidence) >= MIN_CONFIDENCE)) continue;
+      if (term.length > 40 || rewrite.length > term.length + 40) continue;
+      if (!rewrite.toLowerCase().includes(key)) continue; // must keep the original word
+      if (rewrite.toLowerCase() === key) continue; // nothing added
+      const hits = text.match(termRegex(term)) || [];
+      if (!hits.length) continue; // must actually be in this episode
+      if (isLatin(term) && hits.every((h) => /^\p{Lu}/u.test(h)) && !/^\p{Lu}+$/u.test(term)) continue; // looks like a name
+      seen.add(key);
+      out.push({ term, rewrite });
+    }
+    return out.sort((a, b) => b.term.length - a.term.length);
+  }
+
+  // Read the episode once; returns { setting, rewrites } or null
+  async function analyze(lines, source, title = '') {
+    const lang = base(source);
+    state.status = 'reading';
+    let session;
+    try {
+      session = await self.LanguageModel.create({
+        ...opts(lang),
+        initialPrompts: [{ role: 'system', content: SYSTEM }]
+      });
+      const text = sample(lines);
+      const prompt = (title ? `Title: ${title}\n\n` : '') + `Subtitles:\n${text}`;
+      const raw = await session.prompt(prompt, { responseConstraint: SCHEMA });
+      const data = JSON.parse(raw);
+      const rewrites = validate(data.terms, lines.join('\n'));
+      state.status = 'ready';
+      state.setting = String(data.setting || '').slice(0, 160);
+      state.terms = rewrites.length;
+      return { setting: state.setting, rewrites };
+    } catch {
+      state.status = 'error';
+      return null;
+    } finally {
+      session?.destroy?.();
+    }
+  }
+
+  // Apply the rewrites to one subtitle line
+  function apply(line, rewrites) {
+    if (!rewrites?.length) return line;
+    let out = line;
+    for (const { term, rewrite } of rewrites) {
+      if (out.toLowerCase().includes(rewrite.toLowerCase())) continue; // already clear
+      out = out.replace(termRegex(term), (m) =>
+        /^\p{Lu}/u.test(m) ? rewrite.charAt(0).toUpperCase() + rewrite.slice(1) : rewrite
+      );
+    }
+    return out;
+  }
+
+  return {
+    hasApi,
+    state,
+    ensure,
+    analyze,
+    apply,
+    validate,
+    set onReady(fn) {
+      onReady = fn;
+    }
+  };
+})();
+
+if (typeof self !== 'undefined') self.NzsContext = NzsContext;

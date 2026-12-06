@@ -124,5 +124,38 @@
   },
   "errEmpty": {
     "message": "AI API から応答がありませんでした"
+  },
+  "contextAware": {
+    "message": "先にストーリーを理解（“cartel”などの誤訳を防ぐ）"
+  },
+  "ctxReady": {
+    "message": "ストーリーを理解：{n} 語を明確化"
+  },
+  "ctxReadyNone": {
+    "message": "ストーリーを理解：曖昧な語はありません"
+  },
+  "ctxReading": {
+    "message": "エピソードを読み込み中…"
+  },
+  "ctxNeedsClick": {
+    "message": "動画ページを一度クリックすると、ストーリー理解用のオンデバイス AI をダウンロードします"
+  },
+  "ctxDownloading": {
+    "message": "オンデバイス AI をダウンロード中… {pct}%"
+  },
+  "ctxUnsupported": {
+    "message": "ストーリー理解には Chrome の内蔵 AI（Gemini Nano）が必要です。通常どおり翻訳します"
+  },
+  "ctxLangUnsupported": {
+    "message": "ストーリー理解は英語・日本語・スペイン語・ドイツ語・フランス語の字幕に対応"
+  },
+  "ctxError": {
+    "message": "ストーリー理解に失敗しました。通常どおり翻訳します"
+  },
+  "ctxBriefReady": {
+    "message": "AI がエピソードを読み、{n} 語の用語集を作成"
+  },
+  "ctxBriefError": {
+    "message": "AI がエピソードを読めませんでした。用語集なしで翻訳します"
   }
 }

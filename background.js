@@ -41,13 +41,78 @@ async function googleTranslate(text, tl) {
 }
 
 // AI 引擎：任意 OpenAI 兼容的 /chat/completions 接口（OpenAI、OpenRouter、DeepSeek、Ollama、LM Studio 等）
-async function llmTranslate(text, context, s) {
+// Story context gathered by reading the whole episode first (see llmBrief)
+function briefPrompt(brief) {
+  if (!brief) return '';
+  const lines = (brief.glossary || []).map((g) => `- ${g.source} → ${g.target}`).join('\n');
+  return (
+    (brief.setting ? `\n\n剧情背景：${brief.setting}` : '') +
+    (lines ? `\n术语表（遇到这些词一律使用对应译法）：\n${lines}` : '')
+  );
+}
+
+const briefKey = (brief) => (brief ? NzsHash(JSON.stringify(brief)) : '');
+function NzsHash(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16);
+}
+
+// Read the whole episode once: setting + glossary of names and story-specific terms
+async function llmBrief(lines, title, s) {
+  if (!s.apiModel) throw new Error(t('errModel'));
+  if (!s.apiKey && !isLocalUrl(s.apiBaseUrl)) throw new Error(t('errKey'));
+  const lang = langName(s.targetLang);
+
+  let text = lines.join('\n');
+  if (text.length > 30000) {
+    const step = Math.ceil(text.length / 30000);
+    text = lines.filter((_, i) => i % step === 0).join('\n');
+  }
+
+  const system =
+    `你在为一集影视作品准备字幕翻译，目标语言是${lang}。先通读整集字幕，然后只输出一个 JSON 对象：` +
+    `{"setting": "用${lang}一句话概括剧情背景和题材", "glossary": [{"source": "原文中出现的词", "target": "最符合本剧剧情的${lang}译法"}]}。` +
+    'glossary 要包含：人名和外号、地名、组织名、反复出现的行话俚语，以及在本剧里意思和常见词义不同的词' +
+    '（例如犯罪剧里的 cartel 应译为“贩毒集团”而不是“卡特尔”）。最多 40 条，不要任何解释。';
+  const user = (title ? `片名：${title}\n\n` : '') + `字幕：\n${text}`;
+
+  const headers = { 'Content-Type': 'application/json' };
+  if (s.apiKey) headers.Authorization = 'Bearer ' + s.apiKey;
+  const res = await fetch(s.apiBaseUrl.replace(/\/+$/, '') + '/chat/completions', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      model: s.apiModel,
+      temperature: 0.1,
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: user }
+      ]
+    })
+  });
+  if (!res.ok) throw new Error(t('errApi', { status: res.status }));
+  const data = await res.json();
+  const content = data?.choices?.[0]?.message?.content || '';
+  const obj = JSON.parse(content.slice(content.indexOf('{'), content.lastIndexOf('}') + 1));
+  const glossary = (Array.isArray(obj.glossary) ? obj.glossary : [])
+    .map((g) => ({ source: String(g.source || '').trim(), target: String(g.target || '').trim() }))
+    .filter((g) => g.source && g.target && g.source.length <= 60 && g.target.length <= 60)
+    .slice(0, 40);
+  return { setting: String(obj.setting || '').slice(0, 200), glossary };
+}
+
+async function llmTranslate(text, context, s, brief) {
   if (!s.apiModel) throw new Error(t('errModel'));
   if (!s.apiKey && !isLocalUrl(s.apiBaseUrl)) throw new Error(t('errKey'));
 
   const system =
     `你是专业的影视字幕翻译。把用户给出的字幕翻译成${langName(s.targetLang)}。` +
-    '要求：口语化、简洁、符合剧情语气；人名保持常见译名；保留原有换行；只输出译文，不要解释。';
+    '要求：口语化、简洁、符合剧情语气；人名保持常见译名；保留原有换行；只输出译文，不要解释。' +
+    briefPrompt(brief);
   const user = context.length
     ? `上文（仅供参考，不要翻译）：\n${context.join('\n')}\n\n需要翻译的字幕：\n${text}`
     : text;
@@ -82,15 +147,15 @@ function effectiveEngine(s, override) {
   return e === 'llm' ? 'llm' : 'google';
 }
 
-async function translate(text, context, override) {
+async function translate(text, context, override, brief) {
   const s = await getSettings();
   s.engine = effectiveEngine(s, override);
-  const key = `${s.engine}|${s.targetLang}|${s.apiModel}|${text}`;
+  const key = `${s.engine}|${s.targetLang}|${s.apiModel}|${s.engine === 'llm' ? briefKey(brief) : ''}|${text}`;
   if (cache.has(key)) return cache.get(key);
 
   const result =
     s.engine === 'llm'
-      ? await llmTranslate(text, context || [], s)
+      ? await llmTranslate(text, context || [], s, brief)
       : await googleTranslate(text, s.targetLang);
 
   cacheSet(key, result);
@@ -125,14 +190,15 @@ async function googleBatch(lines, tl) {
   return mapLimit(flat, 4, (l) => googleTranslate(l, tl));
 }
 
-async function llmBatch(lines, s) {
+async function llmBatch(lines, s, brief) {
   if (!s.apiModel) throw new Error(t('errModel'));
   if (!s.apiKey && !isLocalUrl(s.apiBaseUrl)) throw new Error(t('errKey'));
 
   const system =
     `你是专业的影视字幕翻译。用户会给出一个 JSON 字符串数组，每个元素是一条按顺序排列的字幕。` +
     `逐条翻译成${langName(s.targetLang)}，口语化、简洁、符合剧情语气，可以参考前后句理解意思。` +
-    '只输出一个长度完全相同的 JSON 字符串数组，不要任何解释。';
+    '只输出一个长度完全相同的 JSON 字符串数组，不要任何解释。' +
+    briefPrompt(brief);
 
   const headers = { 'Content-Type': 'application/json' };
   if (s.apiKey) headers.Authorization = 'Bearer ' + s.apiKey;
@@ -160,13 +226,14 @@ async function llmBatch(lines, s) {
   } catch {
     /* 退回逐句 */
   }
-  return mapLimit(lines, 3, (l) => llmTranslate(l, [], s));
+  return mapLimit(lines, 3, (l) => llmTranslate(l, [], s, brief));
 }
 
-async function translateBatch(lines, override) {
+async function translateBatch(lines, override, brief) {
   const s = await getSettings();
   s.engine = effectiveEngine(s, override);
-  const keyOf = (t) => `${s.engine}|${s.targetLang}|${s.apiModel}|${t}`;
+  const bk = s.engine === 'llm' ? briefKey(brief) : '';
+  const keyOf = (t) => `${s.engine}|${s.targetLang}|${s.apiModel}|${bk}|${t}`;
 
   const result = new Array(lines.length);
   const missing = [];
@@ -178,7 +245,7 @@ async function translateBatch(lines, override) {
 
   if (missing.length) {
     const todo = missing.map((i) => lines[i]);
-    const done = s.engine === 'llm' ? await llmBatch(todo, s) : await googleBatch(todo, s.targetLang);
+    const done = s.engine === 'llm' ? await llmBatch(todo, s, brief) : await googleBatch(todo, s.targetLang);
     missing.forEach((i, j) => {
       result[i] = done[j];
       if (done[j]) cacheSet(keyOf(lines[i]), done[j]);
@@ -189,13 +256,20 @@ async function translateBatch(lines, override) {
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === 'nzs-translate') {
-    translate(msg.text, msg.context, msg.engine)
+    translate(msg.text, msg.context, msg.engine, msg.brief)
       .then((translation) => sendResponse({ ok: true, translation }))
       .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
     return true; // 异步返回
   }
+  if (msg?.type === 'nzs-brief') {
+    getSettings()
+      .then((s) => llmBrief(msg.lines || [], msg.title || '', s))
+      .then((brief) => sendResponse({ ok: true, brief }))
+      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
+    return true;
+  }
   if (msg?.type === 'nzs-translate-batch') {
-    translateBatch(msg.lines || [], msg.engine)
+    translateBatch(msg.lines || [], msg.engine, msg.brief)
       .then((translations) => sendResponse({ ok: true, translations }))
       .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
     return true;

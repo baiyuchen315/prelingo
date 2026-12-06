@@ -124,5 +124,38 @@
   },
   "errEmpty": {
     "message": "The AI API returned nothing"
+  },
+  "contextAware": {
+    "message": "Understand the story first (fixes words like “cartel”)"
+  },
+  "ctxReady": {
+    "message": "Story understood — {n} terms clarified"
+  },
+  "ctxReadyNone": {
+    "message": "Story understood — nothing ambiguous found"
+  },
+  "ctxReading": {
+    "message": "Reading the episode…"
+  },
+  "ctxNeedsClick": {
+    "message": "Click the video page once to download the on-device AI for story understanding"
+  },
+  "ctxDownloading": {
+    "message": "Downloading on-device AI… {pct}%"
+  },
+  "ctxUnsupported": {
+    "message": "Story understanding needs Chrome's built-in AI (Gemini Nano); translating normally"
+  },
+  "ctxLangUnsupported": {
+    "message": "Story understanding supports English, Japanese, Spanish, German and French subtitles"
+  },
+  "ctxError": {
+    "message": "Story understanding failed; translating normally"
+  },
+  "ctxBriefReady": {
+    "message": "AI read the episode — glossary of {n} terms"
+  },
+  "ctxBriefError": {
+    "message": "AI couldn't read the episode; translating without a glossary"
   }
 }

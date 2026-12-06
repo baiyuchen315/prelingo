@@ -29,7 +29,8 @@
   const STORE_KEEP = 30;
   const STORE_MIN_CUES = 20; // 分段下载的小字幕文件（如 Disney+）不单独存
 
-  const engineKey = () => `${settings.engine}|${settings.targetLang}|${settings.apiModel}`;
+  const engineKey = () =>
+    `${settings.engine}|${settings.targetLang}|${settings.apiModel}|ctx${settings.contextAware ? 1 : 0}`;
 
   // ---------- 设置 ----------
   chrome.storage.sync.get(NZS_DEFAULTS).then((s) => {
@@ -149,7 +150,7 @@
   }
 
   // ---------- 翻译：离线引擎优先，不行时交给后台（Google / AI） ----------
-  async function translateLines(lines, src) {
+  async function translateLines(lines, src, brief) {
     if (settings.engine === 'local') {
       const tr = await NzsLocal.get(src, settings.targetLang);
       if (tr) {
@@ -165,13 +166,15 @@
       }
     }
     try {
-      return await chrome.runtime.sendMessage({ type: 'nzs-translate-batch', lines });
+      return await chrome.runtime.sendMessage({ type: 'nzs-translate-batch', lines, brief });
     } catch {
       return { ok: false };
     }
   }
 
-  async function translateOne(text, context, src) {
+  async function translateOne(original, context, src) {
+    // same story context as the pre-translation
+    const text = settings.engine === 'llm' ? original : NzsContext.apply(original, activeRewrites);
     if (settings.engine === 'local') {
       const tr = await NzsLocal.get(src, settings.targetLang);
       if (tr) {
@@ -180,12 +183,69 @@
       }
       return chrome.runtime.sendMessage({ type: 'nzs-translate', text, context, engine: 'google' });
     }
-    return chrome.runtime.sendMessage({ type: 'nzs-translate', text, context });
+    return chrome.runtime.sendMessage({ type: 'nzs-translate', text, context, brief: activeBrief });
+  }
+
+  // ---------- 理解剧情（翻译前先通读整集） ----------
+  // 离线 / Google：本地大模型列出有歧义的词并给出更明确的原文说法（cartel -> drug cartel）
+  // AI 引擎：让 AI 先读整集，整理剧情背景和人名术语表，翻译时一起带上
+  const understood = new Map(); // 字幕哈希|目标语言 -> { rewrites } 或 { brief }
+  let activeRewrites = [];
+  let activeBrief = null;
+  const briefState = { status: 'idle', terms: 0, setting: '' };
+
+  function pageTitle() {
+    const t = document.title
+      .replace(/^\(\d+\)\s*/, '')
+      .replace(/\s*[-|–]\s*(YouTube|Netflix|Prime Video|Disney\+|Udemy|Coursera|Vimeo)\b.*$/i, '')
+      .trim();
+    return /^(netflix|youtube|prime video|disney\+|udemy|coursera|vimeo)?$/i.test(t) ? '' : t;
+  }
+
+  // 返回 { rewrites, brief }；本地模型还在等点击/下载时返回 null
+  async function understand(id, cues, src) {
+    const key = id + '|' + (settings.engine === 'llm' ? settings.targetLang + '|' + settings.apiModel : '');
+    if (understood.has(key)) return understood.get(key);
+    const texts = cues.map((c) => c.text);
+    let u = {};
+
+    if (settings.engine === 'llm') {
+      briefState.status = 'reading';
+      try {
+        const r = await chrome.runtime.sendMessage({ type: 'nzs-brief', lines: texts, title: pageTitle() });
+        if (r?.ok) {
+          u = { brief: r.brief };
+          briefState.status = 'ready';
+          briefState.terms = r.brief.glossary.length;
+          briefState.setting = r.brief.setting;
+        } else briefState.status = 'error';
+      } catch {
+        briefState.status = 'error';
+      }
+    } else {
+      if (!(await NzsContext.ensure(src))) {
+        if (['needs-click', 'downloading'].includes(NzsContext.state.status)) return null;
+        understood.set(key, u); // 不支持：照常翻译
+        return u;
+      }
+      const r = await NzsContext.analyze(texts, src, pageTitle());
+      if (r) u = { rewrites: r.rewrites };
+    }
+    understood.set(key, u);
+    if (u.rewrites) activeRewrites = u.rewrites;
+    if (u.brief) activeBrief = u.brief;
+    return u;
   }
 
   // 离线模型刚就绪：之前用 Google 临时翻的，整集改用离线重新翻
   NzsLocal.onReady = () => {
     if (settings.engine === 'local' && tracks.size) restartPrefetch();
+    lastText = '';
+    schedule();
+  };
+  // 剧情模型刚下载好：整集按理解后的原文重新翻
+  NzsContext.onReady = () => {
+    if (settings.contextAware && settings.engine !== 'llm' && tracks.size) restartPrefetch();
     lastText = '';
     schedule();
   };
@@ -217,17 +277,28 @@
       return;
     }
 
+    // 先通读整集
+    let rewrites = [];
+    let brief = null;
+    let usedFallback = false;
+    if (settings.contextAware || settings.engine === 'llm') {
+      const u = await understand(id, cues, src);
+      if (gen !== prefetchGen) return;
+      if (u === null) usedFallback = true; // 本地模型还没好：先这样翻，好了再重翻
+      else if (settings.engine === 'llm') brief = u.brief || null;
+      else if (settings.contextAware) rewrites = u.rewrites || [];
+    }
+
     const result = {};
     const chunks = makeChunks(lines);
     let next = 0;
     let failed = 0;
-    let usedFallback = false;
 
     async function worker() {
       while (next < chunks.length) {
         if (gen !== prefetchGen) return;
         const chunk = chunks[next++];
-        const resp = await translateLines(chunk, src);
+        const resp = await translateLines(chunk.map((t) => NzsContext.apply(t, rewrites)), src, brief);
         if (gen !== prefetchGen) return;
         if (resp?.local === false) usedFallback = true;
         if (resp?.ok) {
@@ -273,7 +344,9 @@
       tracks: tracks.size,
       ...progress,
       engine: settings.engine,
-      local: { ...NzsLocal.state, hasApi: NzsLocal.hasApi }
+      local: { ...NzsLocal.state, hasApi: NzsLocal.hasApi },
+      contextAware: settings.contextAware,
+      context: settings.engine === 'llm' ? { mode: 'llm', ...briefState } : { mode: 'local', ...NzsContext.state }
     });
     return false;
   });

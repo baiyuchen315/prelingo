@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_extName__",
   "short_name": "Prelingo",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "__MSG_extDesc__",
   "default_locale": "en",
   "permissions": [
@@ -59,6 +59,7 @@
         "sites.js",
         "subtitle-parser.js",
         "local-translator.js",
+        "context-ai.js",
         "content.js"
       ],
       "css": [

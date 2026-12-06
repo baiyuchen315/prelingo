@@ -124,5 +124,38 @@
   },
   "errEmpty": {
     "message": "AI 接口返回为空"
+  },
+  "contextAware": {
+    "message": "先理解剧情再翻译（解决 cartel 这类词）"
+  },
+  "ctxReady": {
+    "message": "已理解剧情：澄清了 {n} 个词"
+  },
+  "ctxReadyNone": {
+    "message": "已理解剧情：没有发现歧义词"
+  },
+  "ctxReading": {
+    "message": "正在通读本集…"
+  },
+  "ctxNeedsClick": {
+    "message": "在视频页面点一下即可下载用于理解剧情的本地 AI"
+  },
+  "ctxDownloading": {
+    "message": "正在下载本地 AI… {pct}%"
+  },
+  "ctxUnsupported": {
+    "message": "理解剧情需要 Chrome 内置 AI（Gemini Nano），先照常翻译"
+  },
+  "ctxLangUnsupported": {
+    "message": "理解剧情支持英、日、西、德、法语字幕"
+  },
+  "ctxError": {
+    "message": "理解剧情失败，先照常翻译"
+  },
+  "ctxBriefReady": {
+    "message": "AI 已通读本集，整理了 {n} 条术语"
+  },
+  "ctxBriefError": {
+    "message": "AI 通读失败，先不用术语表翻译"
   }
 }

@@ -124,5 +124,38 @@
   },
   "errEmpty": {
     "message": "L'API d'IA n'a rien renvoyé"
+  },
+  "contextAware": {
+    "message": "Comprendre l’histoire d’abord (corrige des mots comme « cartel »)"
+  },
+  "ctxReady": {
+    "message": "Histoire comprise : {n} termes clarifiés"
+  },
+  "ctxReadyNone": {
+    "message": "Histoire comprise : aucun terme ambigu"
+  },
+  "ctxReading": {
+    "message": "Lecture de l’épisode…"
+  },
+  "ctxNeedsClick": {
+    "message": "Cliquez une fois sur la page vidéo pour télécharger l’IA locale qui comprend l’histoire"
+  },
+  "ctxDownloading": {
+    "message": "Téléchargement de l’IA locale… {pct} %"
+  },
+  "ctxUnsupported": {
+    "message": "Comprendre l’histoire nécessite l’IA intégrée de Chrome (Gemini Nano) ; traduction normale"
+  },
+  "ctxLangUnsupported": {
+    "message": "Fonctionne avec les sous-titres anglais, japonais, espagnols, allemands et français"
+  },
+  "ctxError": {
+    "message": "Échec de la compréhension de l’histoire ; traduction normale"
+  },
+  "ctxBriefReady": {
+    "message": "L’IA a lu l’épisode : glossaire de {n} termes"
+  },
+  "ctxBriefError": {
+    "message": "L’IA n’a pas pu lire l’épisode ; traduction sans glossaire"
   }
 }

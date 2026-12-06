@@ -124,5 +124,38 @@
   },
   "errEmpty": {
     "message": "La API de IA no devolvió nada"
+  },
+  "contextAware": {
+    "message": "Entender la historia primero (corrige palabras como “cartel”)"
+  },
+  "ctxReady": {
+    "message": "Historia entendida: {n} términos aclarados"
+  },
+  "ctxReadyNone": {
+    "message": "Historia entendida: sin términos ambiguos"
+  },
+  "ctxReading": {
+    "message": "Leyendo el episodio…"
+  },
+  "ctxNeedsClick": {
+    "message": "Haz clic una vez en la página del vídeo para descargar la IA local que entiende la historia"
+  },
+  "ctxDownloading": {
+    "message": "Descargando IA local… {pct}%"
+  },
+  "ctxUnsupported": {
+    "message": "Entender la historia requiere la IA integrada de Chrome (Gemini Nano); se traduce normalmente"
+  },
+  "ctxLangUnsupported": {
+    "message": "Entender la historia funciona con subtítulos en inglés, japonés, español, alemán y francés"
+  },
+  "ctxError": {
+    "message": "No se pudo entender la historia; se traduce normalmente"
+  },
+  "ctxBriefReady": {
+    "message": "La IA leyó el episodio: glosario de {n} términos"
+  },
+  "ctxBriefError": {
+    "message": "La IA no pudo leer el episodio; se traduce sin glosario"
   }
 }

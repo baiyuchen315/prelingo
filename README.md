@@ -9,6 +9,7 @@
 
 - **Pre-translated**: grabs the episode's subtitle file and translates it all before you get there
 - **Free & private**: translates on your device with Chrome's built-in offline model (Chrome 138+); falls back to free Google Translate when needed — no API key, no sign-up, no ads
+- **Story-aware**: reads the whole episode first so words like “cartel” come out as *drug cartel*, not the economics term — on-device with Chrome's built-in AI, or as an episode glossary with your own AI model
 - **Open source**: MIT licensed
 - **23 target languages**, 7 sites (Netflix, YouTube, Prime Video, Disney+, Udemy, Coursera, Vimeo)
 - Interface in English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch
@@ -37,6 +38,10 @@ Prelingo 是一个免费、开源的 Chrome 插件：把 Netflix、YouTube、Pri
 ## 功能
 
 - **整集提前翻译，零延迟**：开启字幕时自动截取整集字幕文件，从当前播放位置开始批量翻译，字幕出现的瞬间直接显示中文
+- **先理解剧情再翻译**：翻译前先通读整集，找出在本剧里有特殊含义的词。比如《风骚律师》里的 cartel 会按“贩毒集团”来译，而不是经济学里的“卡特尔”。不需要为每部剧单独配置：
+  - 离线 / Google 引擎：用 Chrome 内置的本地 AI（Gemini Nano）读剧情，把有歧义的词就地改得更明确（cartel → drug cartel）再翻译。完全在本机运行。支持英、日、西、德、法语原字幕；需要电脑版 Chrome 和较新的硬件（约 22 GB 空闲磁盘、16 GB 内存或 4 GB 以上显存），不满足时自动照常翻译
+  - AI 引擎：先让模型通读整集，整理剧情背景和人名术语表，之后每段翻译都按这张表来，全集译名一致
+  - 可在弹窗里关掉
 - **重看不再翻译**：每集的译文存在本机（最近 30 集），再看同一集直接读取
 - 没截到字幕文件时，自动退回逐句实时翻译
 - 三种翻译引擎
@@ -93,7 +98,8 @@ Edge、Arc、Brave 等 Chromium 浏览器同样适用。
 ## 隐私
 
 - 用 Chrome 离线翻译时，字幕完全不出你的电脑
-- 用 Google 或 AI 接口时，字幕文字（预翻译时是整集字幕）只发给你选择的那个服务
+- 用 Google 或 AI 接口时，字幕文字（预翻译时是整集字幕）只发给你选择的那个服务；AI 引擎还会带上网页标题（通常是剧名），方便模型理解剧情
+- “先理解剧情”用的本地 AI 完全在本机运行
 - API Key 只存在本机浏览器（`chrome.storage.local`），不会同步或上传
 - 没有统计、没有广告
 
@@ -112,9 +118,10 @@ Edge、Arc、Brave 等 Chromium 浏览器同样适用。
 - [x] 支持 20 多种目标语言
 - [x] Chrome 离线翻译（不联网、不用 API）
 - [x] 插件界面多语言
+- [x] 先理解剧情再翻译（本地 AI 消歧义 / AI 引擎整集术语表）
 - [ ] 支持 Max、Hulu 等更多网站
 - [ ] 单词点击查词
-- [ ] 发布到 Chrome 网上应用店
+- [x] 发布到 Chrome 网上应用店
 
 欢迎提 Issue 和 PR。
 

@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const simpleFields = ['enabled', 'engine', 'targetLang', 'position', 'offsetY', 'fontSize', 'textColor', 'hideOriginal'];
+const simpleFields = ['enabled', 'engine', 'targetLang', 'contextAware', 'position', 'offsetY', 'fontSize', 'textColor', 'hideOriginal'];
 
 // Fill in localized text: data-i18n -> textContent, data-i18n-ph -> placeholder
 function localize() {
@@ -114,6 +114,30 @@ async function showTabStatus() {
       };
       const [text, color] = states[l.status] || ['', ''];
       showLine(eng, text, color);
+    }
+
+    // Story understanding (on-device model, or the AI engine reading the episode)
+    const ctxEl = $('contextState');
+    const c = s.context || {};
+    if (!s.contextAware && c.mode !== 'llm') {
+      showLine(ctxEl, '');
+    } else if (c.mode === 'llm') {
+      const m = { reading: [t('ctxReading'), '#1677ff'], ready: [t('ctxBriefReady', { n: c.terms }), '#389e0d'], error: [t('ctxBriefError'), '#d46b08'] };
+      const [text, color] = m[c.status] || ['', ''];
+      showLine(ctxEl, text, color);
+    } else {
+      const m = {
+        ready: [c.terms ? t('ctxReady', { n: c.terms }) : t('ctxReadyNone'), '#389e0d'],
+        reading: [t('ctxReading'), '#1677ff'],
+        'needs-click': [t('ctxNeedsClick'), '#d46b08'],
+        downloading: [t('ctxDownloading', { pct: c.progress || 0 }), '#1677ff'],
+        unsupported: [t('ctxUnsupported'), '#8c8c8c'],
+        'unsupported-lang': [t('ctxLangUnsupported'), '#8c8c8c'],
+        error: [t('ctxError'), '#d46b08']
+      };
+      const [text, color] = m[c.status] || ['', ''];
+      showLine(ctxEl, text, color);
+      ctxEl.title = c.setting || '';
     }
 
     const el = $('prefetch');

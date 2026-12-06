@@ -124,5 +124,38 @@
   },
   "errEmpty": {
     "message": "Die KI-API hat nichts zurückgegeben"
+  },
+  "contextAware": {
+    "message": "Erst die Handlung verstehen (korrigiert Wörter wie „cartel“)"
+  },
+  "ctxReady": {
+    "message": "Handlung verstanden: {n} Begriffe präzisiert"
+  },
+  "ctxReadyNone": {
+    "message": "Handlung verstanden: nichts Mehrdeutiges gefunden"
+  },
+  "ctxReading": {
+    "message": "Folge wird gelesen…"
+  },
+  "ctxNeedsClick": {
+    "message": "Einmal auf die Videoseite klicken, um die lokale KI fürs Handlungsverständnis herunterzuladen"
+  },
+  "ctxDownloading": {
+    "message": "Lokale KI wird geladen… {pct} %"
+  },
+  "ctxUnsupported": {
+    "message": "Handlungsverständnis braucht Chromes integrierte KI (Gemini Nano); es wird normal übersetzt"
+  },
+  "ctxLangUnsupported": {
+    "message": "Unterstützt englische, japanische, spanische, deutsche und französische Untertitel"
+  },
+  "ctxError": {
+    "message": "Handlungsverständnis fehlgeschlagen; es wird normal übersetzt"
+  },
+  "ctxBriefReady": {
+    "message": "Die KI hat die Folge gelesen: Glossar mit {n} Begriffen"
+  },
+  "ctxBriefError": {
+    "message": "Die KI konnte die Folge nicht lesen; Übersetzung ohne Glossar"
   }
 }

@@ -19,9 +19,11 @@ Prelingo is a free, open-source browser extension that shows translated subtitle
 |---|---|
 | Chrome offline (default) | Nowhere. Translation happens on your device using Chrome's built-in model. |
 | Google Translate | Sent to Google's translation service (`translate.googleapis.com`) to be translated. Google's privacy policy applies to that request. Prelingo also uses Google Translate temporarily when the offline model isn't available yet or doesn't support your language. |
-| AI model | Sent to the API address you enter yourself (for example OpenAI, DeepSeek, OpenRouter, or a model running on your own computer). That provider's privacy policy applies. |
+| AI model | Sent to the API address you enter yourself (for example OpenAI, DeepSeek, OpenRouter, or a model running on your own computer), together with the page title (usually the show or video name) so the model can read the episode and keep names and terms consistent. That provider's privacy policy applies. |
 
-Only subtitle text is sent — never the video, the page address of what you watch, or anything that identifies you.
+**Story understanding.** With the Chrome offline or Google engine, Prelingo can first let Chrome's built-in on-device AI (Gemini Nano) read the episode's subtitles and the page title to spot words that mean something special in the story. This runs entirely on your device; nothing is sent anywhere. You can turn it off in the extension popup.
+
+Only subtitle text (and, for your own AI model, the page title) is sent — never the video, the page address of what you watch, or anything that identifies you.
 
 **Settings.** Your choices (engine, target language, font size, colors, position) are stored with `chrome.storage.sync`, which Chrome may sync between your own signed-in browsers.
 
