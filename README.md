@@ -2,6 +2,9 @@
 
 # Prelingo
 
+[<img src="https://img.shields.io/badge/Chrome%20Web%20Store-Install-4285F4?logo=googlechrome&logoColor=white" alt="Available in the Chrome Web Store" height="28">](https://chromewebstore.google.com/detail/kagmccmfljbdendgccjjgmgmjmnbmodb)
+[<img src="https://img.shields.io/github/v/release/baiyuchen315/prelingo?label=Download&color=6d5dfc" alt="Latest release" height="28">](https://github.com/baiyuchen315/prelingo/releases/latest)
+
 **Free, open-source dual subtitles for Netflix, YouTube & more. Whole episodes are pre-translated, so there's zero delay. No API key, no account.**
 
 - **Pre-translated**: grabs the episode's subtitle file and translates it all before you get there
@@ -45,9 +48,13 @@ Prelingo 是一个免费、开源的 Chrome 插件：把 Netflix、YouTube、Pri
 - 支持全屏；同一句只翻译一次（缓存）
 - 插件界面支持 8 种语言，跟随浏览器语言自动切换；新安装时，目标语言默认是浏览器的语言
 
-## 安装（开发者模式）
+## 安装
 
-1. 下载本项目并解压（或 `git clone`）
+**Chrome 网上应用店（推荐）**：点上方的 Install 按钮，一键安装并自动更新。
+
+**手动安装（开发者模式）**：
+
+1. 在 [Releases](https://github.com/baiyuchen315/prelingo/releases/latest) 下载最新的 zip 并解压（或 `git clone`）
 2. Chrome 打开 `chrome://extensions/`
 3. 打开右上角 **开发者模式**
 4. 点 **加载已解压的扩展程序**，选择本项目文件夹
