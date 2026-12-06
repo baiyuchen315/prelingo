@@ -216,9 +216,9 @@ init();
 showTabStatus();
 $('enableAi').addEventListener('click', enableAi);
 
-// First time the user turns on context-aware translation: say it runs a local model, then fade
-$('contextAware').addEventListener('change', async (e) => {
-  if (!e.target.checked) return;
+// Shown once: the first time the popup opens with context-aware translation on
+// (it's on by default), or the first time the user turns it on
+async function ctxNoticeOnce() {
   const { ctxNoticeShown } = await chrome.storage.local.get('ctxNoticeShown');
   if (ctxNoticeShown) return;
   chrome.storage.local.set({ ctxNoticeShown: true });
@@ -227,5 +227,6 @@ $('contextAware').addEventListener('change', async (e) => {
   n.hidden = false;
   setTimeout(() => (n.style.opacity = '0'), 6000);
   setTimeout(() => (n.hidden = true), 6700);
-});
-setInterval(showTabStatus, 1000);
+}
+$('contextAware').addEventListener('change', (e) => e.target.checked && ctxNoticeOnce());
+chrome.storage.sync.get({ contextAware: true }).then((s) => s.contextAware && ctxNoticeOnce());
