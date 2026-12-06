@@ -66,3 +66,14 @@ button {
   cursor: pointer;
 }
 #enableAi:disabled { background: #91caff; cursor: default; }
+
+#ctxNotice {
+  margin: 4px 0 0 24px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #fff7e6;
+  color: #874d00;
+  font-size: 12px;
+  line-height: 1.4;
+  transition: opacity .6s;
+}

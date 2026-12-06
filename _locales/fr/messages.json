@@ -126,16 +126,16 @@
     "message": "L'API d'IA n'a rien renvoyé"
   },
   "contextAware": {
-    "message": "Comprendre l’histoire d’abord (corrige des mots comme « cartel »)"
+    "message": "Traduction selon le contexte"
   },
   "ctxReady": {
-    "message": "Histoire comprise · termes clarifiés : {n}"
+    "message": "Contexte compris · termes clarifiés : {n}"
   },
   "ctxReadyNone": {
-    "message": "Histoire comprise : aucun terme ambigu"
+    "message": "Contexte compris · rien à clarifier"
   },
   "ctxReading": {
-    "message": "Lecture de l’épisode…"
+    "message": "Lecture du contexte…"
   },
   "ctxNeedsClick": {
     "message": "Cliquez une fois sur la page vidéo pour télécharger l’IA locale qui comprend l’histoire"
@@ -144,13 +144,13 @@
     "message": "Téléchargement de l’IA locale… {pct} %"
   },
   "ctxUnsupported": {
-    "message": "Comprendre l’histoire nécessite l’IA intégrée de Chrome (Gemini Nano) ; traduction normale"
+    "message": "La traduction selon le contexte nécessite l’IA intégrée de Chrome (Gemini Nano) ; traduction normale"
   },
   "ctxLangUnsupported": {
-    "message": "Fonctionne avec les sous-titres anglais, japonais, espagnols, allemands et français"
+    "message": "La traduction selon le contexte fonctionne avec les sous-titres anglais, japonais, espagnols, allemands et français"
   },
   "ctxError": {
-    "message": "Échec de la compréhension de l’histoire ; traduction normale"
+    "message": "Impossible de lire le contexte ; traduction normale"
   },
   "ctxBriefReady": {
     "message": "L’IA a lu l’épisode · termes du glossaire : {n}"
@@ -159,10 +159,10 @@
     "message": "L’IA n’a pas pu lire l’épisode ; traduction sans glossaire"
   },
   "toastCtx": {
-    "message": "Prelingo a compris l’histoire · termes clarifiés : {n}"
+    "message": "Prelingo a compris le contexte · termes clarifiés : {n}"
   },
   "toastCtxNone": {
-    "message": "Prelingo a compris l’histoire"
+    "message": "Prelingo a compris le contexte"
   },
   "toastBrief": {
     "message": "Prelingo · l’IA a lu l’épisode · termes du glossaire : {n}"
@@ -172,5 +172,8 @@
   },
   "enableAiProgress": {
     "message": "Téléchargement de l’IA locale… {pct} %"
+  },
+  "ctxNotice": {
+    "message": "Exécute un modèle d’IA sur cet ordinateur : au moins 16 Go de RAM, et environ 22 Go d’espace libre pour un téléchargement unique."
   }
 }

@@ -126,16 +126,16 @@
     "message": "Die KI-API hat nichts zurückgegeben"
   },
   "contextAware": {
-    "message": "Erst die Handlung verstehen (korrigiert Wörter wie „cartel“)"
+    "message": "Kontextbezogene Übersetzung"
   },
   "ctxReady": {
-    "message": "Handlung verstanden · präzisierte Begriffe: {n}"
+    "message": "Kontext verstanden · präzisierte Begriffe: {n}"
   },
   "ctxReadyNone": {
-    "message": "Handlung verstanden: nichts Mehrdeutiges gefunden"
+    "message": "Kontext verstanden · nichts zu präzisieren"
   },
   "ctxReading": {
-    "message": "Folge wird gelesen…"
+    "message": "Kontext wird gelesen…"
   },
   "ctxNeedsClick": {
     "message": "Einmal auf die Videoseite klicken, um die lokale KI fürs Handlungsverständnis herunterzuladen"
@@ -144,13 +144,13 @@
     "message": "Lokale KI wird geladen… {pct} %"
   },
   "ctxUnsupported": {
-    "message": "Handlungsverständnis braucht Chromes integrierte KI (Gemini Nano); es wird normal übersetzt"
+    "message": "Kontextbezogene Übersetzung braucht Chromes integrierte KI (Gemini Nano); es wird normal übersetzt"
   },
   "ctxLangUnsupported": {
-    "message": "Unterstützt englische, japanische, spanische, deutsche und französische Untertitel"
+    "message": "Kontextbezogene Übersetzung unterstützt englische, japanische, spanische, deutsche und französische Untertitel"
   },
   "ctxError": {
-    "message": "Handlungsverständnis fehlgeschlagen; es wird normal übersetzt"
+    "message": "Kontext konnte nicht gelesen werden; es wird normal übersetzt"
   },
   "ctxBriefReady": {
     "message": "Die KI hat die Folge gelesen · Glossarbegriffe: {n}"
@@ -159,10 +159,10 @@
     "message": "Die KI konnte die Folge nicht lesen; Übersetzung ohne Glossar"
   },
   "toastCtx": {
-    "message": "Prelingo hat die Handlung verstanden · präzisierte Begriffe: {n}"
+    "message": "Prelingo hat den Kontext verstanden · präzisierte Begriffe: {n}"
   },
   "toastCtxNone": {
-    "message": "Prelingo hat die Handlung verstanden"
+    "message": "Prelingo hat den Kontext verstanden"
   },
   "toastBrief": {
     "message": "Prelingo · KI hat die Folge gelesen · Glossarbegriffe: {n}"
@@ -172,5 +172,8 @@
   },
   "enableAiProgress": {
     "message": "Lokale KI wird geladen… {pct} %"
+  },
+  "ctxNotice": {
+    "message": "Führt ein KI-Modell auf diesem Computer aus: mindestens 16 GB RAM und etwa 22 GB freier Speicher für einen einmaligen Download."
   }
 }

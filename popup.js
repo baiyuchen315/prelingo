@@ -215,4 +215,17 @@ async function showTabStatus() {
 init();
 showTabStatus();
 $('enableAi').addEventListener('click', enableAi);
+
+// First time the user turns on context-aware translation: say it runs a local model, then fade
+$('contextAware').addEventListener('change', async (e) => {
+  if (!e.target.checked) return;
+  const { ctxNoticeShown } = await chrome.storage.local.get('ctxNoticeShown');
+  if (ctxNoticeShown) return;
+  chrome.storage.local.set({ ctxNoticeShown: true });
+  const n = $('ctxNotice');
+  n.style.opacity = '1';
+  n.hidden = false;
+  setTimeout(() => (n.style.opacity = '0'), 6000);
+  setTimeout(() => (n.hidden = true), 6700);
+});
 setInterval(showTabStatus, 1000);

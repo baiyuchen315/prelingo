@@ -126,16 +126,16 @@
     "message": "AI API가 아무것도 반환하지 않았습니다"
   },
   "contextAware": {
-    "message": "먼저 줄거리 이해(“cartel” 같은 오역 방지)"
+    "message": "문맥을 고려한 번역"
   },
   "ctxReady": {
-    "message": "줄거리 이해 완료: {n}개 단어 명확화"
+    "message": "문맥 이해 완료 · 명확화한 단어: {n}"
   },
   "ctxReadyNone": {
-    "message": "줄거리 이해 완료: 모호한 단어 없음"
+    "message": "문맥 이해 완료 · 명확화할 단어 없음"
   },
   "ctxReading": {
-    "message": "에피소드 읽는 중…"
+    "message": "문맥 읽는 중…"
   },
   "ctxNeedsClick": {
     "message": "동영상 페이지를 한 번 클릭하면 줄거리 이해용 온디바이스 AI를 내려받습니다"
@@ -144,13 +144,13 @@
     "message": "온디바이스 AI 내려받는 중… {pct}%"
   },
   "ctxUnsupported": {
-    "message": "줄거리 이해에는 Chrome 내장 AI(Gemini Nano)가 필요합니다. 평소대로 번역합니다"
+    "message": "문맥을 고려한 번역에는 Chrome 내장 AI(Gemini Nano)가 필요합니다. 평소대로 번역합니다"
   },
   "ctxLangUnsupported": {
-    "message": "줄거리 이해는 영어·일본어·스페인어·독일어·프랑스어 자막을 지원합니다"
+    "message": "문맥을 고려한 번역은 영어·일본어·스페인어·독일어·프랑스어 자막을 지원합니다"
   },
   "ctxError": {
-    "message": "줄거리 이해 실패. 평소대로 번역합니다"
+    "message": "문맥을 읽지 못했습니다. 평소대로 번역합니다"
   },
   "ctxBriefReady": {
     "message": "AI가 에피소드를 읽고 용어 {n}개를 정리했습니다"
@@ -159,10 +159,10 @@
     "message": "AI가 에피소드를 읽지 못했습니다. 용어집 없이 번역합니다"
   },
   "toastCtx": {
-    "message": "Prelingo가 줄거리를 이해함 · 명확화한 단어: {n}"
+    "message": "Prelingo가 문맥을 이해함 · 명확화한 단어: {n}"
   },
   "toastCtxNone": {
-    "message": "Prelingo가 줄거리를 이해했습니다"
+    "message": "Prelingo가 문맥을 이해했습니다"
   },
   "toastBrief": {
     "message": "Prelingo · AI가 에피소드를 읽음 · 용어: {n}"
@@ -172,5 +172,8 @@
   },
   "enableAiProgress": {
     "message": "온디바이스 AI 내려받는 중… {pct}%"
+  },
+  "ctxNotice": {
+    "message": "이 컴퓨터에서 AI 모델을 실행합니다: 16GB 이상의 메모리와 최초 1회 다운로드용 약 22GB의 여유 공간이 필요합니다."
   }
 }

@@ -126,16 +126,16 @@
     "message": "The AI API returned nothing"
   },
   "contextAware": {
-    "message": "Understand the story first (fixes words like “cartel”)"
+    "message": "Context-aware translation"
   },
   "ctxReady": {
-    "message": "Story understood · terms clarified: {n}"
+    "message": "Context understood · terms clarified: {n}"
   },
   "ctxReadyNone": {
-    "message": "Story understood — nothing ambiguous found"
+    "message": "Context understood · nothing to clarify"
   },
   "ctxReading": {
-    "message": "Reading the episode…"
+    "message": "Reading the context…"
   },
   "ctxNeedsClick": {
     "message": "Click the video page once to download the on-device AI for story understanding"
@@ -144,13 +144,13 @@
     "message": "Downloading on-device AI… {pct}%"
   },
   "ctxUnsupported": {
-    "message": "Story understanding needs Chrome's built-in AI (Gemini Nano); translating normally"
+    "message": "Context-aware translation needs Chrome's built-in AI (Gemini Nano); translating normally"
   },
   "ctxLangUnsupported": {
-    "message": "Story understanding supports English, Japanese, Spanish, German and French subtitles"
+    "message": "Context-aware translation supports English, Japanese, Spanish, German and French subtitles"
   },
   "ctxError": {
-    "message": "Story understanding failed; translating normally"
+    "message": "Couldn't read the context; translating normally"
   },
   "ctxBriefReady": {
     "message": "AI read the episode · glossary terms: {n}"
@@ -159,10 +159,10 @@
     "message": "AI couldn't read the episode; translating without a glossary"
   },
   "toastCtx": {
-    "message": "Prelingo understood the story · terms clarified: {n}"
+    "message": "Prelingo understood the context · terms clarified: {n}"
   },
   "toastCtxNone": {
-    "message": "Prelingo understood the story"
+    "message": "Prelingo understood the context"
   },
   "toastBrief": {
     "message": "Prelingo · AI read the episode · glossary terms: {n}"
@@ -172,5 +172,8 @@
   },
   "enableAiProgress": {
     "message": "Downloading on-device AI… {pct}%"
+  },
+  "ctxNotice": {
+    "message": "Runs an AI model on this computer: needs at least 16 GB of RAM, plus about 22 GB of free disk space for a one-time download."
   }
 }

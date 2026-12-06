@@ -126,16 +126,16 @@
     "message": "AI 接口返回为空"
   },
   "contextAware": {
-    "message": "先理解剧情再翻译（解决 cartel 这类词）"
+    "message": "结合上下文翻译"
   },
   "ctxReady": {
-    "message": "已理解剧情：澄清了 {n} 个词"
+    "message": "已理解上下文 · 校正 {n} 个词"
   },
   "ctxReadyNone": {
-    "message": "已理解剧情：没有发现歧义词"
+    "message": "已理解上下文 · 没有需要校正的词"
   },
   "ctxReading": {
-    "message": "正在通读本集…"
+    "message": "正在读取上下文…"
   },
   "ctxNeedsClick": {
     "message": "在视频页面点一下即可下载用于理解剧情的本地 AI"
@@ -144,13 +144,13 @@
     "message": "正在下载本地 AI… {pct}%"
   },
   "ctxUnsupported": {
-    "message": "理解剧情需要 Chrome 内置 AI（Gemini Nano），先照常翻译"
+    "message": "结合上下文翻译需要 Chrome 内置 AI（Gemini Nano），先照常翻译"
   },
   "ctxLangUnsupported": {
-    "message": "理解剧情支持英、日、西、德、法语字幕"
+    "message": "结合上下文翻译支持英、日、西、德、法语字幕"
   },
   "ctxError": {
-    "message": "理解剧情失败，先照常翻译"
+    "message": "读取上下文失败，先照常翻译"
   },
   "ctxBriefReady": {
     "message": "AI 已通读本集，整理了 {n} 条术语"
@@ -159,10 +159,10 @@
     "message": "AI 通读失败，先不用术语表翻译"
   },
   "toastCtx": {
-    "message": "Prelingo 已理解剧情 · 校正 {n} 个词"
+    "message": "Prelingo 已理解上下文 · 校正 {n} 个词"
   },
   "toastCtxNone": {
-    "message": "Prelingo 已理解剧情"
+    "message": "Prelingo 已理解上下文"
   },
   "toastBrief": {
     "message": "Prelingo · AI 已通读本集 · 术语 {n} 条"
@@ -172,5 +172,8 @@
   },
   "enableAiProgress": {
     "message": "正在下载本地 AI… {pct}%"
+  },
+  "ctxNotice": {
+    "message": "将在本机运行 AI 模型：需要至少 16 GB 内存，首次使用还需下载一次（约 22 GB 空闲磁盘）。"
   }
 }
