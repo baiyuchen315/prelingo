@@ -157,5 +157,20 @@
   },
   "ctxBriefError": {
     "message": "AI 通讀失敗，先不用術語表翻譯"
+  },
+  "toastCtx": {
+    "message": "Prelingo 已理解劇情 · 校正 {n} 個詞"
+  },
+  "toastCtxNone": {
+    "message": "Prelingo 已理解劇情"
+  },
+  "toastBrief": {
+    "message": "Prelingo · AI 已通讀本集 · 術語 {n} 條"
+  },
+  "enableAi": {
+    "message": "啟用本機 AI（只需下載一次）"
+  },
+  "enableAiProgress": {
+    "message": "正在下載本機 AI… {pct}%"
   }
 }

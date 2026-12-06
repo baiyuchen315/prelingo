@@ -129,7 +129,7 @@
     "message": "Understand the story first (fixes words like “cartel”)"
   },
   "ctxReady": {
-    "message": "Story understood — {n} terms clarified"
+    "message": "Story understood · terms clarified: {n}"
   },
   "ctxReadyNone": {
     "message": "Story understood — nothing ambiguous found"
@@ -153,9 +153,24 @@
     "message": "Story understanding failed; translating normally"
   },
   "ctxBriefReady": {
-    "message": "AI read the episode — glossary of {n} terms"
+    "message": "AI read the episode · glossary terms: {n}"
   },
   "ctxBriefError": {
     "message": "AI couldn't read the episode; translating without a glossary"
+  },
+  "toastCtx": {
+    "message": "Prelingo understood the story · terms clarified: {n}"
+  },
+  "toastCtxNone": {
+    "message": "Prelingo understood the story"
+  },
+  "toastBrief": {
+    "message": "Prelingo · AI read the episode · glossary terms: {n}"
+  },
+  "enableAi": {
+    "message": "Enable on-device AI (one-time download)"
+  },
+  "enableAiProgress": {
+    "message": "Downloading on-device AI… {pct}%"
   }
 }

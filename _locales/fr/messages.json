@@ -129,7 +129,7 @@
     "message": "Comprendre l’histoire d’abord (corrige des mots comme « cartel »)"
   },
   "ctxReady": {
-    "message": "Histoire comprise : {n} termes clarifiés"
+    "message": "Histoire comprise · termes clarifiés : {n}"
   },
   "ctxReadyNone": {
     "message": "Histoire comprise : aucun terme ambigu"
@@ -153,9 +153,24 @@
     "message": "Échec de la compréhension de l’histoire ; traduction normale"
   },
   "ctxBriefReady": {
-    "message": "L’IA a lu l’épisode : glossaire de {n} termes"
+    "message": "L’IA a lu l’épisode · termes du glossaire : {n}"
   },
   "ctxBriefError": {
     "message": "L’IA n’a pas pu lire l’épisode ; traduction sans glossaire"
+  },
+  "toastCtx": {
+    "message": "Prelingo a compris l’histoire · termes clarifiés : {n}"
+  },
+  "toastCtxNone": {
+    "message": "Prelingo a compris l’histoire"
+  },
+  "toastBrief": {
+    "message": "Prelingo · l’IA a lu l’épisode · termes du glossaire : {n}"
+  },
+  "enableAi": {
+    "message": "Activer l’IA locale (téléchargement unique)"
+  },
+  "enableAiProgress": {
+    "message": "Téléchargement de l’IA locale… {pct} %"
   }
 }

@@ -61,19 +61,40 @@ const NzsLocal = (() => {
   }
 
   // Creating a translator whose model isn't on this device needs a user gesture.
-  // Wait for the next click or key press on the page (pressing play counts).
+  // Wait for the next click or key press on the page (pressing play counts), or for
+  // the model to arrive some other way (the popup's "Enable on-device AI" button).
+  let poll = null;
   function armForClick(src, tgt, key) {
     state.status = 'needs-click';
     if (armed === key) return;
     armed = key;
-    const go = () => {
+    const stop = () => {
       window.removeEventListener('pointerdown', go, true);
       window.removeEventListener('keydown', go, true);
+      clearInterval(poll);
       armed = null;
+    };
+    const go = () => {
+      stop();
       create(src, tgt, key);
     };
     window.addEventListener('pointerdown', go, true);
     window.addEventListener('keydown', go, true);
+    clearInterval(poll);
+    poll = setInterval(async () => {
+      let a;
+      try {
+        a = await self.Translator.availability({ sourceLanguage: src, targetLanguage: tgt });
+      } catch {
+        return;
+      }
+      if (a === 'downloading') state.status = 'downloading';
+      if (a === 'available') {
+        availCache.set(key, a);
+        stop();
+        create(src, tgt, key);
+      }
+    }, 3000);
   }
 
   // Returns a ready translator, or null (caller should fall back for now)

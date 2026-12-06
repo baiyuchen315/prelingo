@@ -129,7 +129,7 @@
     "message": "Erst die Handlung verstehen (korrigiert Wörter wie „cartel“)"
   },
   "ctxReady": {
-    "message": "Handlung verstanden: {n} Begriffe präzisiert"
+    "message": "Handlung verstanden · präzisierte Begriffe: {n}"
   },
   "ctxReadyNone": {
     "message": "Handlung verstanden: nichts Mehrdeutiges gefunden"
@@ -153,9 +153,24 @@
     "message": "Handlungsverständnis fehlgeschlagen; es wird normal übersetzt"
   },
   "ctxBriefReady": {
-    "message": "Die KI hat die Folge gelesen: Glossar mit {n} Begriffen"
+    "message": "Die KI hat die Folge gelesen · Glossarbegriffe: {n}"
   },
   "ctxBriefError": {
     "message": "Die KI konnte die Folge nicht lesen; Übersetzung ohne Glossar"
+  },
+  "toastCtx": {
+    "message": "Prelingo hat die Handlung verstanden · präzisierte Begriffe: {n}"
+  },
+  "toastCtxNone": {
+    "message": "Prelingo hat die Handlung verstanden"
+  },
+  "toastBrief": {
+    "message": "Prelingo · KI hat die Folge gelesen · Glossarbegriffe: {n}"
+  },
+  "enableAi": {
+    "message": "Lokale KI aktivieren (einmaliger Download)"
+  },
+  "enableAiProgress": {
+    "message": "Lokale KI wird geladen… {pct} %"
   }
 }

@@ -91,6 +91,54 @@ function showLine(el, text, color = '') {
   el.style.color = color;
 }
 
+// Download Chrome's on-device models from here: a click in the popup is the user
+// gesture Chrome requires. The video page notices when they're ready.
+let lastStatus = null;
+function trCode(code) {
+  const c = String(code || '').toLowerCase().replace('_', '-');
+  if (/^zh-(tw|hk|mo|hant)/.test(c)) return 'zh-Hant';
+  return c.split('-')[0];
+}
+async function enableAi() {
+  const btn = $('enableAi');
+  const s = lastStatus || {};
+  const src = trCode(s.source || 'en');
+  const { targetLang } = await chrome.storage.sync.get({ targetLang: 'zh-CN' });
+  const parts = {};
+  const show = () => {
+    const v = Object.values(parts);
+    btn.textContent = t('enableAiProgress', { pct: Math.round(v.reduce((a, b) => a + b, 0) / v.length) });
+  };
+  const monitor = (k) => (m) => {
+    parts[k] = 0;
+    m.addEventListener('downloadprogress', (e) => {
+      parts[k] = Math.round((e.loaded || 0) * 100);
+      show();
+    });
+  };
+  btn.disabled = true;
+  show();
+  const jobs = [];
+  if (s.engine === 'local' && s.local?.status === 'needs-click' && typeof Translator !== 'undefined') {
+    jobs.push(Translator.create({ sourceLanguage: src, targetLanguage: trCode(targetLang), monitor: monitor('tr') }));
+  }
+  if (s.contextAware && s.context?.status === 'needs-click' && typeof LanguageModel !== 'undefined') {
+    const lang = ['en', 'ja', 'es', 'de', 'fr'].includes(src) ? src : 'en';
+    jobs.push(
+      LanguageModel.create({
+        expectedInputs: [{ type: 'text', languages: [lang] }],
+        expectedOutputs: [{ type: 'text', languages: [lang] }],
+        monitor: monitor('lm')
+      })
+    );
+  }
+  const res = await Promise.allSettled(jobs);
+  res.forEach((r) => r.value?.destroy?.());
+  btn.disabled = false;
+  btn.textContent = t('enableAi');
+  btn.hidden = res.every((r) => r.status === 'fulfilled');
+}
+
 // Status of the current video tab: offline model and pre-translation progress
 async function showTabStatus() {
   try {
@@ -106,7 +154,7 @@ async function showTabStatus() {
       const l = s.local || {};
       const states = {
         ready: [t('localReady'), '#389e0d'],
-        'needs-click': [t('localNeedsClick'), '#d46b08'],
+        'needs-click': ['', ''], // the "Enable on-device AI" button says it
         downloading: [t('localDownloading', { pct: l.progress || 0 }), '#1677ff'],
         unsupported: [t('localUnsupported'), '#8c8c8c'],
         'unsupported-pair': [t('localPairUnsupported'), '#8c8c8c'],
@@ -129,7 +177,7 @@ async function showTabStatus() {
       const m = {
         ready: [c.terms ? t('ctxReady', { n: c.terms }) : t('ctxReadyNone'), '#389e0d'],
         reading: [t('ctxReading'), '#1677ff'],
-        'needs-click': [t('ctxNeedsClick'), '#d46b08'],
+        'needs-click': ['', ''],
         downloading: [t('ctxDownloading', { pct: c.progress || 0 }), '#1677ff'],
         unsupported: [t('ctxUnsupported'), '#8c8c8c'],
         'unsupported-lang': [t('ctxLangUnsupported'), '#8c8c8c'],
@@ -139,6 +187,14 @@ async function showTabStatus() {
       showLine(ctxEl, text, color);
       ctxEl.title = c.setting || '';
     }
+
+    // One-time model download needs a click; the popup button counts
+    const needs =
+      (s.engine === 'local' && s.local?.status === 'needs-click') ||
+      (s.contextAware && c.mode === 'local' && c.status === 'needs-click');
+    const btn = $('enableAi');
+    if (!btn.disabled) btn.hidden = !needs;
+    lastStatus = s;
 
     const el = $('prefetch');
     const site = s.site ? s.site + ' · ' : '';
@@ -158,4 +214,5 @@ async function showTabStatus() {
 
 init();
 showTabStatus();
+$('enableAi').addEventListener('click', enableAi);
 setInterval(showTabStatus, 1000);

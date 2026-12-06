@@ -234,7 +234,35 @@
     understood.set(key, u);
     if (u.rewrites) activeRewrites = u.rewrites;
     if (u.brief) activeBrief = u.brief;
+    if (u.brief) toast(t('toastBrief', { n: u.brief.glossary.length }));
+    else if (u.rewrites) toast(u.rewrites.length ? t('toastCtx', { n: u.rewrites.length }) : t('toastCtxNone'));
     return u;
+  }
+
+  // Small see-through note in the video's top-right corner; fades out by itself
+  let toastEl = null;
+  let toastTimer = 0;
+  function toast(text) {
+    const video = mainVideo();
+    if (!video || !text) return;
+    if (!toastEl) {
+      toastEl = document.createElement('div');
+      toastEl.id = 'nzs-toast';
+      toastEl.style.cssText =
+        'position:fixed;z-index:2147483647;pointer-events:none;max-width:320px;padding:7px 12px;' +
+        'border-radius:8px;background:rgba(20,20,20,.55);color:#fff;font:500 13px/1.4 system-ui,sans-serif;' +
+        'backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .4s;';
+    }
+    const fs = document.fullscreenElement;
+    const parent = fs ? fs.shadowRoot || fs : document.body;
+    if (toastEl.parentNode !== parent) parent.appendChild(toastEl);
+    const r = video.getBoundingClientRect();
+    toastEl.style.top = Math.max(8, r.top + 16) + 'px';
+    toastEl.style.right = Math.max(8, window.innerWidth - r.right + 16) + 'px';
+    toastEl.textContent = text;
+    requestAnimationFrame(() => (toastEl.style.opacity = '1'));
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (toastEl.style.opacity = '0'), 4500);
   }
 
   // 离线模型刚就绪：之前用 Google 临时翻的，整集改用离线重新翻
@@ -243,11 +271,46 @@
     lastText = '';
     schedule();
   };
-  // 剧情模型刚下载好：整集按理解后的原文重新翻
-  NzsContext.onReady = () => {
-    if (settings.contextAware && settings.engine !== 'llm' && tracks.size) restartPrefetch();
-    lastText = '';
-    schedule();
+  // 本地 AI 读完整集后，只重翻含有歧义词的句子。返回 false 表示模型还没就绪
+  async function refineTrack(id, cues, src, gen, lines, refined = new Map()) {
+    const u = await understand(id, cues, src);
+    if (gen !== prefetchGen) return true;
+    if (u === null) return false;
+    const todo = (lines || cues.map((c) => c.text)).filter(
+      (l) => NzsContext.apply(l, u.rewrites) !== l && !refined.has(P.normalize(l))
+    );
+    for (const chunk of makeChunks(todo)) {
+      const resp = await translateLines(chunk.map((l) => NzsContext.apply(l, u.rewrites)), src);
+      if (gen !== prefetchGen) return true;
+      if (!resp?.ok) continue;
+      chunk.forEach((l, i) => {
+        const tr = resp.translations[i];
+        if (!tr) return;
+        const n = P.normalize(l);
+        refined.set(n, tr);
+        pre.set(n, tr);
+      });
+      lastText = '';
+      schedule();
+    }
+    return true;
+  }
+
+  // 本地 AI 刚下载好：读一遍剧情，只改受影响的句子，并更新已存的整集译文
+  NzsContext.onReady = async () => {
+    if (!settings.contextAware || settings.engine === 'llm') return;
+    const gen = prefetchGen;
+    for (const [id, cues] of tracks) {
+      const refined = new Map();
+      if (!(await refineTrack(id, cues, trackLang.get(id) || sourceLang, gen, null, refined))) continue;
+      if (gen !== prefetchGen || cues.length < STORE_MIN_CUES) continue;
+      const result = {};
+      for (const c of cues) {
+        const n = P.normalize(c.text);
+        if (pre.has(n)) result[n] = pre.get(n);
+      }
+      if (Object.keys(result).length) saveStored(STORE_PREFIX + P.hash(engineKey() + '|' + id), result);
+    }
   };
 
   async function prefetchTrack(id, cues, gen) {
@@ -277,18 +340,17 @@
       return;
     }
 
-    // 先通读整集
-    let rewrites = [];
+    // AI 引擎：先让 AI 通读整集拿到术语表（只多一次请求）
     let brief = null;
     let usedFallback = false;
-    if (settings.contextAware || settings.engine === 'llm') {
-      const u = await understand(id, cues, src);
+    if (settings.engine === 'llm' && settings.contextAware) {
+      brief = (await understand(id, cues, src))?.brief || null;
       if (gen !== prefetchGen) return;
-      if (u === null) usedFallback = true; // 本地模型还没好：先这样翻，好了再重翻
-      else if (settings.engine === 'llm') brief = u.brief || null;
-      else if (settings.contextAware) rewrites = u.rewrites || [];
     }
-
+    // 离线 / Google：本地 AI 理解剧情和翻译同时进行，不耽误播放；理解完再改掉受影响的那几句
+    const refined = new Map();
+    const refining =
+      settings.contextAware && settings.engine !== 'llm' ? refineTrack(id, cues, src, gen, lines, refined) : null;
     const result = {};
     const chunks = makeChunks(lines);
     let next = 0;
@@ -298,7 +360,7 @@
       while (next < chunks.length) {
         if (gen !== prefetchGen) return;
         const chunk = chunks[next++];
-        const resp = await translateLines(chunk.map((t) => NzsContext.apply(t, rewrites)), src, brief);
+        const resp = await translateLines(chunk, src, brief);
         if (gen !== prefetchGen) return;
         if (resp?.local === false) usedFallback = true;
         if (resp?.ok) {
@@ -306,6 +368,7 @@
             const t = resp.translations[i];
             if (!t) return;
             const n = P.normalize(text);
+            if (refined.has(n)) return; // 已经按剧情重翻过
             pre.set(n, t);
             result[n] = t;
           });
@@ -319,6 +382,8 @@
     }
 
     await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+    if (refining && !(await refining)) usedFallback = true; // 本地 AI 还没好：先不存，好了再改
+    for (const [n, t] of refined) result[n] = t;
     // 用了 Google 临时代替的不存：下次模型就绪后重新离线翻译
     if (persist && gen === prefetchGen && failed === 0 && !usedFallback) saveStored(storeKey, result);
   }
@@ -346,6 +411,7 @@
       engine: settings.engine,
       local: { ...NzsLocal.state, hasApi: NzsLocal.hasApi },
       contextAware: settings.contextAware,
+      source: sourceLang,
       context: settings.engine === 'llm' ? { mode: 'llm', ...briefState } : { mode: 'local', ...NzsContext.state }
     });
     return false;

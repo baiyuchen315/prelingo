@@ -53,3 +53,16 @@ button {
 }
 .switch input:checked + span { background: #e50914; }
 .switch input:checked + span::before { transform: translateX(16px); }
+
+#enableAi {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: #1677ff;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+#enableAi:disabled { background: #91caff; cursor: default; }

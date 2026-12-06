@@ -84,18 +84,40 @@ const NzsContext = (() => {
     return downloading;
   }
 
+  // Downloading the model needs a user gesture: the next click or key press on the page
+  // (pressing play counts), or the popup's "Enable on-device AI" button. Poll so a
+  // download started from the popup is noticed here.
+  let poll = null;
   function armForClick(lang) {
-    state.status = 'needs-click';
+    if (state.status !== 'downloading') state.status = 'needs-click';
     if (armed) return;
     armed = true;
-    const go = () => {
+    const stop = () => {
       window.removeEventListener('pointerdown', go, true);
       window.removeEventListener('keydown', go, true);
+      clearInterval(poll);
       armed = false;
+    };
+    const go = () => {
+      stop();
       startDownload(lang);
     };
     window.addEventListener('pointerdown', go, true);
     window.addEventListener('keydown', go, true);
+    poll = setInterval(async () => {
+      let a;
+      try {
+        a = await self.LanguageModel.availability(opts(lang));
+      } catch {
+        return;
+      }
+      if (a === 'downloading') state.status = 'downloading';
+      if (a === 'available') {
+        stop();
+        state.status = 'ready';
+        onReady();
+      }
+    }, 3000);
   }
 
   // Is the model usable for this source language right now? Starts the download when needed.
@@ -120,6 +142,7 @@ const NzsContext = (() => {
       state.status = 'unsupported';
       return false;
     }
+    if (avail === 'downloading') state.status = 'downloading';
     if (navigator.userActivation?.isActive) startDownload(lang);
     else armForClick(lang);
     return false;

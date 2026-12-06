@@ -157,5 +157,20 @@
   },
   "ctxBriefError": {
     "message": "AI がエピソードを読めませんでした。用語集なしで翻訳します"
+  },
+  "toastCtx": {
+    "message": "Prelingo がストーリーを理解 · 明確化した語：{n}"
+  },
+  "toastCtxNone": {
+    "message": "Prelingo がストーリーを理解しました"
+  },
+  "toastBrief": {
+    "message": "Prelingo · AI がエピソードを読了 · 用語：{n}"
+  },
+  "enableAi": {
+    "message": "オンデバイス AI を有効にする（初回のみダウンロード）"
+  },
+  "enableAiProgress": {
+    "message": "オンデバイス AI をダウンロード中… {pct}%"
   }
 }

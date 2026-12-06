@@ -157,5 +157,20 @@
   },
   "ctxBriefError": {
     "message": "AI 通读失败，先不用术语表翻译"
+  },
+  "toastCtx": {
+    "message": "Prelingo 已理解剧情 · 校正 {n} 个词"
+  },
+  "toastCtxNone": {
+    "message": "Prelingo 已理解剧情"
+  },
+  "toastBrief": {
+    "message": "Prelingo · AI 已通读本集 · 术语 {n} 条"
+  },
+  "enableAi": {
+    "message": "启用本地 AI（只需下载一次）"
+  },
+  "enableAiProgress": {
+    "message": "正在下载本地 AI… {pct}%"
   }
 }

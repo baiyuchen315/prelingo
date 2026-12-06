@@ -157,5 +157,20 @@
   },
   "ctxBriefError": {
     "message": "AI가 에피소드를 읽지 못했습니다. 용어집 없이 번역합니다"
+  },
+  "toastCtx": {
+    "message": "Prelingo가 줄거리를 이해함 · 명확화한 단어: {n}"
+  },
+  "toastCtxNone": {
+    "message": "Prelingo가 줄거리를 이해했습니다"
+  },
+  "toastBrief": {
+    "message": "Prelingo · AI가 에피소드를 읽음 · 용어: {n}"
+  },
+  "enableAi": {
+    "message": "온디바이스 AI 사용(최초 1회 다운로드)"
+  },
+  "enableAiProgress": {
+    "message": "온디바이스 AI 내려받는 중… {pct}%"
   }
 }

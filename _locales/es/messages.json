@@ -129,7 +129,7 @@
     "message": "Entender la historia primero (corrige palabras como “cartel”)"
   },
   "ctxReady": {
-    "message": "Historia entendida: {n} términos aclarados"
+    "message": "Historia entendida · términos aclarados: {n}"
   },
   "ctxReadyNone": {
     "message": "Historia entendida: sin términos ambiguos"
@@ -153,9 +153,24 @@
     "message": "No se pudo entender la historia; se traduce normalmente"
   },
   "ctxBriefReady": {
-    "message": "La IA leyó el episodio: glosario de {n} términos"
+    "message": "La IA leyó el episodio · términos del glosario: {n}"
   },
   "ctxBriefError": {
     "message": "La IA no pudo leer el episodio; se traduce sin glosario"
+  },
+  "toastCtx": {
+    "message": "Prelingo entendió la historia · términos aclarados: {n}"
+  },
+  "toastCtxNone": {
+    "message": "Prelingo entendió la historia"
+  },
+  "toastBrief": {
+    "message": "Prelingo · la IA leyó el episodio · términos del glosario: {n}"
+  },
+  "enableAi": {
+    "message": "Activar IA local (descarga única)"
+  },
+  "enableAiProgress": {
+    "message": "Descargando IA local… {pct}%"
   }
 }
