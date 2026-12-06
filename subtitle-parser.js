@@ -171,6 +171,21 @@ const NzsSubtitleParser = (() => {
     return cues.sort((a, b) => a.begin - b.begin);
   }
 
+  // Source language declared by the file itself, if any:
+  // TTML <tt xml:lang="en">, YouTube ...&lang=en (or &tlang= for auto-translated tracks)
+  function langOf(text, url = '') {
+    try {
+      const u = new URL(url, 'https://x.invalid/');
+      const yt = u.searchParams.get('tlang') || u.searchParams.get('lang');
+      if (yt && /\/api\/timedtext/.test(u.pathname)) return yt;
+    } catch {
+      /* ignore */
+    }
+    const head = String(text).slice(0, 2000);
+    const m = /<tt\b[^>]*\sxml:lang="([^"]+)"/.exec(head);
+    return m ? m[1] : '';
+  }
+
   // 当前时间正在显示的字幕（可能同时有两条）
   function activeAt(cues, t) {
     const out = [];
@@ -191,7 +206,7 @@ const NzsSubtitleParser = (() => {
     return (h >>> 0).toString(16);
   }
 
-  return { parse, normalize, hash, activeAt };
+  return { parse, normalize, hash, activeAt, langOf };
 })();
 
 if (typeof self !== 'undefined') self.NzsSubtitleParser = NzsSubtitleParser;

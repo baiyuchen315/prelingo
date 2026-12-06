@@ -1,4 +1,4 @@
-importScripts('settings.js');
+importScripts('settings.js', 'i18n.js');
 
 // 内存缓存：同一句字幕只翻译一次
 const cache = new Map();
@@ -35,15 +35,15 @@ async function googleTranslate(text, tl) {
     '&tl=' + encodeURIComponent(tl) +
     '&q=' + encodeURIComponent(text);
   const res = await fetch(url);
-  if (!res.ok) throw new Error('Google 翻译请求失败（HTTP ' + res.status + '）');
+  if (!res.ok) throw new Error(t('errGoogle', { status: res.status }));
   const data = await res.json();
   return (data[0] || []).map((part) => part[0]).join('');
 }
 
 // AI 引擎：任意 OpenAI 兼容的 /chat/completions 接口（OpenAI、OpenRouter、DeepSeek、Ollama、LM Studio 等）
 async function llmTranslate(text, context, s) {
-  if (!s.apiModel) throw new Error('请在插件设置里填写模型名称');
-  if (!s.apiKey && !isLocalUrl(s.apiBaseUrl)) throw new Error('请在插件设置里填写 API Key');
+  if (!s.apiModel) throw new Error(t('errModel'));
+  if (!s.apiKey && !isLocalUrl(s.apiBaseUrl)) throw new Error(t('errKey'));
 
   const system =
     `你是专业的影视字幕翻译。把用户给出的字幕翻译成${langName(s.targetLang)}。` +
@@ -67,15 +67,24 @@ async function llmTranslate(text, context, s) {
       ]
     })
   });
-  if (!res.ok) throw new Error('AI 接口请求失败（HTTP ' + res.status + '）');
+  if (!res.ok) throw new Error(t('errApi', { status: res.status }));
   const data = await res.json();
   const out = data?.choices?.[0]?.message?.content;
-  if (!out) throw new Error('AI 接口返回为空');
+  if (!out) throw new Error(t('errEmpty'));
   return out.trim();
 }
 
-async function translate(text, context) {
+// The on-device engine runs in the content script. When it can't be used yet
+// (model not downloaded, unsupported language), the content script asks here
+// and we use Google instead.
+function effectiveEngine(s, override) {
+  const e = override || s.engine;
+  return e === 'llm' ? 'llm' : 'google';
+}
+
+async function translate(text, context, override) {
   const s = await getSettings();
+  s.engine = effectiveEngine(s, override);
   const key = `${s.engine}|${s.targetLang}|${s.apiModel}|${text}`;
   if (cache.has(key)) return cache.get(key);
 
@@ -117,8 +126,8 @@ async function googleBatch(lines, tl) {
 }
 
 async function llmBatch(lines, s) {
-  if (!s.apiModel) throw new Error('请在插件设置里填写模型名称');
-  if (!s.apiKey && !isLocalUrl(s.apiBaseUrl)) throw new Error('请在插件设置里填写 API Key');
+  if (!s.apiModel) throw new Error(t('errModel'));
+  if (!s.apiKey && !isLocalUrl(s.apiBaseUrl)) throw new Error(t('errKey'));
 
   const system =
     `你是专业的影视字幕翻译。用户会给出一个 JSON 字符串数组，每个元素是一条按顺序排列的字幕。` +
@@ -140,7 +149,7 @@ async function llmBatch(lines, s) {
       ]
     })
   });
-  if (!res.ok) throw new Error('AI 接口请求失败（HTTP ' + res.status + '）');
+  if (!res.ok) throw new Error(t('errApi', { status: res.status }));
   const data = await res.json();
   const content = data?.choices?.[0]?.message?.content || '';
   const start = content.indexOf('[');
@@ -154,8 +163,9 @@ async function llmBatch(lines, s) {
   return mapLimit(lines, 3, (l) => llmTranslate(l, [], s));
 }
 
-async function translateBatch(lines) {
+async function translateBatch(lines, override) {
   const s = await getSettings();
+  s.engine = effectiveEngine(s, override);
   const keyOf = (t) => `${s.engine}|${s.targetLang}|${s.apiModel}|${t}`;
 
   const result = new Array(lines.length);
@@ -179,13 +189,13 @@ async function translateBatch(lines) {
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === 'nzs-translate') {
-    translate(msg.text, msg.context)
+    translate(msg.text, msg.context, msg.engine)
       .then((translation) => sendResponse({ ok: true, translation }))
       .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
     return true; // 异步返回
   }
   if (msg?.type === 'nzs-translate-batch') {
-    translateBatch(msg.lines || [])
+    translateBatch(msg.lines || [], msg.engine)
       .then((translations) => sendResponse({ ok: true, translations }))
       .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
     return true;

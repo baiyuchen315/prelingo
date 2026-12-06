@@ -1,0 +1,128 @@
+{
+  "extName": {
+    "message": "Prelingo – 先読み翻訳のデュアル字幕｜無料・オープンソース・APIキー不要"
+  },
+  "extDesc": {
+    "message": "Netflix・YouTube などで使える無料・オープンソースのデュアル字幕。エピソード全体を先に翻訳するので遅延ゼロ。APIキー不要。"
+  },
+  "engine": {
+    "message": "翻訳エンジン"
+  },
+  "engineLocal": {
+    "message": "Chrome オフライン翻訳（おすすめ）"
+  },
+  "engineGoogle": {
+    "message": "Google 翻訳（無料）"
+  },
+  "engineLlm": {
+    "message": "AI モデル（OpenAI 互換 API）"
+  },
+  "targetLang": {
+    "message": "翻訳先"
+  },
+  "apiBaseUrl": {
+    "message": "API エンドポイント"
+  },
+  "apiModel": {
+    "message": "モデル"
+  },
+  "apiModelPh": {
+    "message": "例：deepseek-chat、qwen2.5:7b"
+  },
+  "apiKeyPh": {
+    "message": "ローカルモデルなら空欄で可"
+  },
+  "saveApi": {
+    "message": "AI 設定を保存"
+  },
+  "position": {
+    "message": "位置"
+  },
+  "posAbove": {
+    "message": "元の字幕の上"
+  },
+  "posBelow": {
+    "message": "元の字幕の下"
+  },
+  "offsetY": {
+    "message": "上下の微調整"
+  },
+  "fontSize": {
+    "message": "文字サイズ"
+  },
+  "textColor": {
+    "message": "色"
+  },
+  "hideOriginal": {
+    "message": "訳文のみ表示"
+  },
+  "saved": {
+    "message": "保存しました"
+  },
+  "fillApiFirst": {
+    "message": "AI 設定を入力して「保存」を押してください"
+  },
+  "badUrl": {
+    "message": "API エンドポイントの形式が正しくありません"
+  },
+  "needPermission": {
+    "message": "この API を使うには {origin} へのアクセスを許可してください"
+  },
+  "apiSaved": {
+    "message": "AI 設定を保存しました"
+  },
+  "localReady": {
+    "message": "オフラインモデルの準備完了。この端末で翻訳中"
+  },
+  "localNeedsClick": {
+    "message": "動画ページのどこかをクリックするとオフラインモデルをダウンロードします（それまでは Google を使用）"
+  },
+  "localDownloading": {
+    "message": "オフラインモデルをダウンロード中… {pct}%（完了までは Google を使用）"
+  },
+  "localUnsupported": {
+    "message": "このブラウザにはオフライン翻訳がありません（PC 版 Chrome 138 以降が必要）。Google を使用します"
+  },
+  "localPairUnsupported": {
+    "message": "オフラインモデルはこの言語の組み合わせに未対応です。Google を使用します"
+  },
+  "localError": {
+    "message": "オフラインモデルの読み込みに失敗しました。Google を使用します"
+  },
+  "perLine": {
+    "message": "{site}1 行ずつ翻訳中（字幕ファイルを取得できませんでした。字幕をオンにしてページを再読み込みすると先読み翻訳できます）"
+  },
+  "prefetchFailed": {
+    "message": "{site}先読み翻訳 {done} / {total} 行（{failed} 行失敗、再生中に翻訳します）"
+  },
+  "prefetchDone": {
+    "message": "{site}{total} 行を先読み翻訳済み"
+  },
+  "prefetching": {
+    "message": "{site}先読み翻訳中：{done} / {total} 行"
+  },
+  "errPrefix": {
+    "message": "[翻訳失敗]"
+  },
+  "errReload": {
+    "message": "拡張機能が更新されました。ページを再読み込みしてください"
+  },
+  "errUnknown": {
+    "message": "不明なエラー"
+  },
+  "errGoogle": {
+    "message": "Google 翻訳のリクエストに失敗しました（HTTP {status}）"
+  },
+  "errModel": {
+    "message": "拡張機能の設定でモデル名を入力してください"
+  },
+  "errKey": {
+    "message": "拡張機能の設定で API キーを入力してください"
+  },
+  "errApi": {
+    "message": "AI API のリクエストに失敗しました（HTTP {status}）"
+  },
+  "errEmpty": {
+    "message": "AI API から応答がありませんでした"
+  }
+}

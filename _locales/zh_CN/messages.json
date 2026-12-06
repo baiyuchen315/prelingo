@@ -1,0 +1,128 @@
+{
+  "extName": {
+    "message": "Prelingo – 提前翻译的双语字幕｜免费开源，无需 API Key"
+  },
+  "extDesc": {
+    "message": "免费开源的双语字幕插件，支持 Netflix、YouTube 等网站。整集提前翻译，零延迟。无需 API Key。"
+  },
+  "engine": {
+    "message": "翻译引擎"
+  },
+  "engineLocal": {
+    "message": "Chrome 离线翻译（推荐）"
+  },
+  "engineGoogle": {
+    "message": "Google 翻译（免费）"
+  },
+  "engineLlm": {
+    "message": "AI 模型（OpenAI 兼容接口）"
+  },
+  "targetLang": {
+    "message": "翻译成"
+  },
+  "apiBaseUrl": {
+    "message": "接口地址"
+  },
+  "apiModel": {
+    "message": "模型"
+  },
+  "apiModelPh": {
+    "message": "例如 deepseek-chat、qwen2.5:7b"
+  },
+  "apiKeyPh": {
+    "message": "本地模型可留空"
+  },
+  "saveApi": {
+    "message": "保存 AI 设置"
+  },
+  "position": {
+    "message": "位置"
+  },
+  "posAbove": {
+    "message": "原字幕上方"
+  },
+  "posBelow": {
+    "message": "原字幕下方"
+  },
+  "offsetY": {
+    "message": "上下微调"
+  },
+  "fontSize": {
+    "message": "字号"
+  },
+  "textColor": {
+    "message": "颜色"
+  },
+  "hideOriginal": {
+    "message": "只显示译文"
+  },
+  "saved": {
+    "message": "已保存"
+  },
+  "fillApiFirst": {
+    "message": "请填写 AI 接口设置后点“保存”"
+  },
+  "badUrl": {
+    "message": "接口地址格式不对"
+  },
+  "needPermission": {
+    "message": "需要允许访问 {origin} 才能调用该接口"
+  },
+  "apiSaved": {
+    "message": "AI 设置已保存"
+  },
+  "localReady": {
+    "message": "离线模型已就绪，正在本机翻译"
+  },
+  "localNeedsClick": {
+    "message": "在视频页面任意点一下即可下载离线模型（下载前先用 Google）"
+  },
+  "localDownloading": {
+    "message": "正在下载离线模型… {pct}%（下载完前先用 Google）"
+  },
+  "localUnsupported": {
+    "message": "此浏览器没有离线翻译（需要电脑版 Chrome 138 以上），已改用 Google"
+  },
+  "localPairUnsupported": {
+    "message": "离线模型不支持这对语言，已改用 Google"
+  },
+  "localError": {
+    "message": "离线模型加载失败，已改用 Google"
+  },
+  "perLine": {
+    "message": "{site}逐句翻译（未截到字幕文件，开启字幕后刷新页面可提前翻译）"
+  },
+  "prefetchFailed": {
+    "message": "{site}已提前翻译 {done} / {total} 句（{failed} 句失败，播放时逐句补翻）"
+  },
+  "prefetchDone": {
+    "message": "{site}已提前翻译 {total} 句"
+  },
+  "prefetching": {
+    "message": "{site}提前翻译中：{done} / {total} 句"
+  },
+  "errPrefix": {
+    "message": "[翻译失败]"
+  },
+  "errReload": {
+    "message": "插件已更新，请刷新页面"
+  },
+  "errUnknown": {
+    "message": "未知错误"
+  },
+  "errGoogle": {
+    "message": "Google 翻译请求失败（HTTP {status}）"
+  },
+  "errModel": {
+    "message": "请在插件设置里填写模型名称"
+  },
+  "errKey": {
+    "message": "请在插件设置里填写 API Key"
+  },
+  "errApi": {
+    "message": "AI 接口请求失败（HTTP {status}）"
+  },
+  "errEmpty": {
+    "message": "AI 接口返回为空"
+  }
+}

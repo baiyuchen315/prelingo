@@ -2,7 +2,7 @@
 // apiKey 不放在这里，单独存在 chrome.storage.local（不随账号同步）
 const NZS_DEFAULTS = {
   enabled: true,
-  engine: 'google',          // 'google'（免费，无需 key）| 'llm'（OpenAI 兼容接口 / 本地模型）
+  engine: 'local',           // 'local'（Chrome 离线翻译，不支持时自动用 Google）| 'google'（免费，无需 key）| 'llm'（OpenAI 兼容接口 / 本地模型）
   targetLang: 'zh-CN',       // 见下方 NZS_LANGS
   fontSize: 28,              // 中文字幕字号（px）
   textColor: '#ffd666',      // 中文字幕颜色
@@ -43,6 +43,21 @@ const NZS_LANGS = [
 function nzsLang(code) {
   return NZS_LANGS.find((l) => l.code === code) || NZS_LANGS[0];
 }
+
+// New installs: translate into the browser's own language when we support it
+(() => {
+  try {
+    const ui = (chrome.i18n.getUILanguage() || '').toLowerCase();
+    const want = /^zh-(tw|hk|mo|hant)/.test(ui) ? 'zh-TW'
+      : ui.startsWith('zh') ? 'zh-CN'
+      : ui.startsWith('pt') ? 'pt'
+      : ui === 'tl' ? 'fil'
+      : ui.split('-')[0];
+    if (NZS_LANGS.some((l) => l.code === want)) NZS_DEFAULTS.targetLang = want;
+  } catch {
+    /* keep zh-CN */
+  }
+})();
 
 if (typeof self !== 'undefined') {
   self.NZS_DEFAULTS = NZS_DEFAULTS;

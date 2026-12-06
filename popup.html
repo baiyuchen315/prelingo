@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html>
 <head>
   <meta charset="UTF-8" />
   <title>Prelingo</title>
@@ -15,55 +15,58 @@
   </header>
 
   <section>
-    <label>翻译引擎
+    <label><span data-i18n="engine"></span>
       <select id="engine">
-        <option value="google">Google 翻译（免费）</option>
-        <option value="llm">AI 模型（OpenAI 兼容接口）</option>
+        <option value="local" data-i18n="engineLocal"></option>
+        <option value="google" data-i18n="engineGoogle"></option>
+        <option value="llm" data-i18n="engineLlm"></option>
       </select>
     </label>
 
-    <label>目标语言
+    <label><span data-i18n="targetLang"></span>
       <select id="targetLang"></select>
     </label>
   </section>
 
   <section id="llmBox">
-    <label>接口地址
+    <label><span data-i18n="apiBaseUrl"></span>
       <input id="apiBaseUrl" type="url" placeholder="https://api.openai.com/v1" />
     </label>
-    <label>模型
-      <input id="apiModel" type="text" placeholder="例如 deepseek-chat、qwen2.5:7b" />
+    <label><span data-i18n="apiModel"></span>
+      <input id="apiModel" type="text" data-i18n-ph="apiModelPh" />
     </label>
     <label>API Key
-      <input id="apiKey" type="password" placeholder="本地模型可留空" autocomplete="off" />
+      <input id="apiKey" type="password" data-i18n-ph="apiKeyPh" autocomplete="off" />
     </label>
-    <button id="saveApi">保存 AI 设置</button>
+    <button id="saveApi" data-i18n="saveApi"></button>
   </section>
 
   <section>
-    <label>位置
+    <label><span data-i18n="position"></span>
       <select id="position">
-        <option value="above">原字幕上方</option>
-        <option value="below">原字幕下方</option>
+        <option value="above" data-i18n="posAbove"></option>
+        <option value="below" data-i18n="posBelow"></option>
       </select>
     </label>
-    <label>上下微调 <span id="offsetYVal"></span>
+    <label><span><span data-i18n="offsetY"></span> <span id="offsetYVal"></span></span>
       <input id="offsetY" type="range" min="-200" max="200" step="5" />
     </label>
-    <label>字号 <span id="fontSizeVal"></span>
+    <label><span><span data-i18n="fontSize"></span> <span id="fontSizeVal"></span></span>
       <input id="fontSize" type="range" min="16" max="48" step="1" />
     </label>
-    <label>颜色
+    <label><span data-i18n="textColor"></span>
       <input id="textColor" type="color" />
     </label>
     <label class="row">
-      <input id="hideOriginal" type="checkbox" /> 只显示中文
+      <input id="hideOriginal" type="checkbox" /> <span data-i18n="hideOriginal"></span>
     </label>
   </section>
 
+  <p id="engineState"></p>
   <p id="prefetch"></p>
   <p id="status"></p>
   <script src="settings.js"></script>
+  <script src="i18n.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

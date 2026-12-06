@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Prelingo – Pre-Translated Dual Subtitles. Free, Open Source, No API Key",
+  "name": "__MSG_extName__",
   "short_name": "Prelingo",
-  "version": "0.4.2",
-  "description": "Free, open-source dual subtitles for Netflix, YouTube & more. Whole episodes pre-translated for zero delay. No API key.",
+  "version": "0.5.0",
+  "description": "__MSG_extDesc__",
+  "default_locale": "en",
   "permissions": [
     "storage"
   ],
@@ -54,8 +55,10 @@
       ],
       "js": [
         "settings.js",
+        "i18n.js",
         "sites.js",
         "subtitle-parser.js",
+        "local-translator.js",
         "content.js"
       ],
       "css": [

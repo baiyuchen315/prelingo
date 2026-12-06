@@ -16,6 +16,8 @@
   const tracks = new Map();      // 字幕文件哈希 -> cues
   const timedByVideo = new Map(); // YouTube：视频 ID -> 最近截到的字幕
   const pre = new Map();         // 规范化原文 -> 译文
+  const trackLang = new Map();   // 字幕文件哈希 -> 原文语言
+  let sourceLang = 'en';         // 最近一次知道的原文语言（逐句翻译时用）
   const progress = { total: 0, done: 0, failed: 0 };
   let prefetchGen = 0;
 
@@ -68,10 +70,17 @@
     }
   }
 
-  function onSubtitleFile(text, url) {
+  async function onSubtitleFile(text, url) {
     const cues = P.parse(text, url);
     if (!cues.length) return;
     const id = P.hash(cues.map((c) => c.text).join('\n'));
+
+    // Source language: from the file if it says, otherwise detect (needed by the offline engine)
+    let lang = P.langOf(text, url);
+    if (!lang && settings.engine === 'local' && !tracks.has(id)) {
+      lang = await NzsLocal.detect(cues.slice(0, 30).map((c) => c.text).join(' '));
+    }
+    if (lang) sourceLang = lang;
 
     if (site.timed) {
       const vid = videoIdFromUrl(url) || site.videoId();
@@ -82,6 +91,7 @@
 
     if (tracks.has(id)) return;
     tracks.set(id, cues);
+    trackLang.set(id, lang || sourceLang);
     prefetchTrack(id, cues, prefetchGen);
   }
 
@@ -138,7 +148,50 @@
     return chunks;
   }
 
+  // ---------- 翻译：离线引擎优先，不行时交给后台（Google / AI） ----------
+  async function translateLines(lines, src) {
+    if (settings.engine === 'local') {
+      const tr = await NzsLocal.get(src, settings.targetLang);
+      if (tr) {
+        const out = await NzsLocal.translateLines(tr, lines);
+        if (out.every(Boolean)) return { ok: true, translations: out, local: true };
+      }
+      // 模型还没就绪 / 不支持这对语言：这次先用 Google
+      try {
+        const r = await chrome.runtime.sendMessage({ type: 'nzs-translate-batch', lines, engine: 'google' });
+        return { ...r, local: false };
+      } catch {
+        return { ok: false };
+      }
+    }
+    try {
+      return await chrome.runtime.sendMessage({ type: 'nzs-translate-batch', lines });
+    } catch {
+      return { ok: false };
+    }
+  }
+
+  async function translateOne(text, context, src) {
+    if (settings.engine === 'local') {
+      const tr = await NzsLocal.get(src, settings.targetLang);
+      if (tr) {
+        const [out] = await NzsLocal.translateLines(tr, [text]);
+        if (out) return { ok: true, translation: out };
+      }
+      return chrome.runtime.sendMessage({ type: 'nzs-translate', text, context, engine: 'google' });
+    }
+    return chrome.runtime.sendMessage({ type: 'nzs-translate', text, context });
+  }
+
+  // 离线模型刚就绪：之前用 Google 临时翻的，整集改用离线重新翻
+  NzsLocal.onReady = () => {
+    if (settings.engine === 'local' && tracks.size) restartPrefetch();
+    lastText = '';
+    schedule();
+  };
+
   async function prefetchTrack(id, cues, gen) {
+    const src = trackLang.get(id) || sourceLang;
     const storeKey = STORE_PREFIX + P.hash(engineKey() + '|' + id);
     const persist = cues.length >= STORE_MIN_CUES;
 
@@ -168,18 +221,15 @@
     const chunks = makeChunks(lines);
     let next = 0;
     let failed = 0;
+    let usedFallback = false;
 
     async function worker() {
       while (next < chunks.length) {
         if (gen !== prefetchGen) return;
         const chunk = chunks[next++];
-        let resp;
-        try {
-          resp = await chrome.runtime.sendMessage({ type: 'nzs-translate-batch', lines: chunk });
-        } catch {
-          resp = null;
-        }
+        const resp = await translateLines(chunk, src);
         if (gen !== prefetchGen) return;
+        if (resp?.local === false) usedFallback = true;
         if (resp?.ok) {
           chunk.forEach((text, i) => {
             const t = resp.translations[i];
@@ -198,7 +248,8 @@
     }
 
     await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-    if (persist && gen === prefetchGen && failed === 0) saveStored(storeKey, result);
+    // 用了 Google 临时代替的不存：下次模型就绪后重新离线翻译
+    if (persist && gen === prefetchGen && failed === 0 && !usedFallback) saveStored(storeKey, result);
   }
 
   // 在预翻译表里查当前字幕
@@ -217,7 +268,13 @@
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg?.type !== 'nzs-status') return false;
     if (window !== window.top && !mainVideo()) return false; // 没有视频的 iframe 不回答
-    sendResponse({ site: site.name, tracks: tracks.size, ...progress });
+    sendResponse({
+      site: site.name,
+      tracks: tracks.size,
+      ...progress,
+      engine: settings.engine,
+      local: { ...NzsLocal.state, hasApi: NzsLocal.hasApi }
+    });
     return false;
   });
 
@@ -392,7 +449,7 @@
       return;
     }
     el.textContent = text;
-    el.lang = isError ? 'zh-CN' : settings.targetLang; // 让浏览器选对字形（比如中日汉字）
+    el.lang = isError ? chrome.i18n.getUILanguage() : settings.targetLang; // 让浏览器选对字形（比如中日汉字）
     el.dir = 'auto';                                    // 阿拉伯语、希伯来语从右往左
     el.dataset.error = isError ? '1' : '';
     el.style.fontSize = (isError ? 16 : settings.fontSize) + 'px';
@@ -403,7 +460,7 @@
   }
 
   function showError(message, rect) {
-    render('[翻译失败] ' + message, rect, true);
+    render(t('errPrefix') + ' ' + message, rect, true);
     clearTimeout(errorTimer);
     errorTimer = setTimeout(() => {
       if (overlay?.dataset.error) render('', null);
@@ -417,10 +474,10 @@
 
     let resp;
     try {
-      resp = await chrome.runtime.sendMessage({ type: 'nzs-translate', text, context });
+      resp = await translateOne(text, context, sourceLang);
     } catch {
       // 插件刚更新/重载时会出现，刷新页面即可
-      if (id === requestId) showError('插件已更新，请刷新页面', rect);
+      if (id === requestId) showError(t('errReload'), rect);
       return;
     }
 
@@ -428,7 +485,7 @@
 
     const current = readSubtitle();
     if (!resp?.ok) {
-      showError(resp?.error || '未知错误', current.rect);
+      showError(resp?.error || t('errUnknown'), current.rect);
       return;
     }
     lastTranslation = resp.translation;

@@ -1,0 +1,128 @@
+{
+  "extName": {
+    "message": "Prelingo – Sous-titres doubles pré-traduits. Gratuit, libre, sans clé API"
+  },
+  "extDesc": {
+    "message": "Sous-titres doubles gratuits et open source pour Netflix, YouTube et plus. Épisodes pré-traduits, zéro délai. Sans clé API."
+  },
+  "engine": {
+    "message": "Moteur de traduction"
+  },
+  "engineLocal": {
+    "message": "Chrome hors ligne (recommandé)"
+  },
+  "engineGoogle": {
+    "message": "Google Traduction (gratuit)"
+  },
+  "engineLlm": {
+    "message": "Modèle d'IA (compatible OpenAI)"
+  },
+  "targetLang": {
+    "message": "Traduire en"
+  },
+  "apiBaseUrl": {
+    "message": "Point d'accès de l'API"
+  },
+  "apiModel": {
+    "message": "Modèle"
+  },
+  "apiModelPh": {
+    "message": "ex. deepseek-chat, qwen2.5:7b"
+  },
+  "apiKeyPh": {
+    "message": "Laisser vide pour un modèle local"
+  },
+  "saveApi": {
+    "message": "Enregistrer les réglages IA"
+  },
+  "position": {
+    "message": "Position"
+  },
+  "posAbove": {
+    "message": "Au-dessus de l'original"
+  },
+  "posBelow": {
+    "message": "Sous l'original"
+  },
+  "offsetY": {
+    "message": "Décalage vertical"
+  },
+  "fontSize": {
+    "message": "Taille du texte"
+  },
+  "textColor": {
+    "message": "Couleur"
+  },
+  "hideOriginal": {
+    "message": "Afficher seulement la traduction"
+  },
+  "saved": {
+    "message": "Enregistré"
+  },
+  "fillApiFirst": {
+    "message": "Remplissez les réglages IA puis cliquez sur Enregistrer"
+  },
+  "badUrl": {
+    "message": "Point d'accès de l'API invalide"
+  },
+  "needPermission": {
+    "message": "Autorisez l'accès à {origin} pour utiliser cette API"
+  },
+  "apiSaved": {
+    "message": "Réglages IA enregistrés"
+  },
+  "localReady": {
+    "message": "Modèle hors ligne prêt : traduction sur cet appareil"
+  },
+  "localNeedsClick": {
+    "message": "Cliquez n'importe où sur la page vidéo pour télécharger le modèle hors ligne (Google en attendant)"
+  },
+  "localDownloading": {
+    "message": "Téléchargement du modèle hors ligne… {pct} % (Google en attendant)"
+  },
+  "localUnsupported": {
+    "message": "Ce navigateur n'a pas de traducteur hors ligne (Chrome 138+ pour ordinateur requis). Google est utilisé."
+  },
+  "localPairUnsupported": {
+    "message": "Le modèle hors ligne ne prend pas en charge cette paire de langues. Google est utilisé."
+  },
+  "localError": {
+    "message": "Échec du chargement du modèle hors ligne. Google est utilisé."
+  },
+  "perLine": {
+    "message": "{site}Traduction ligne par ligne (fichier de sous-titres non capturé : activez les sous-titres et rechargez pour pré-traduire)"
+  },
+  "prefetchFailed": {
+    "message": "{site}Pré-traduit {done} / {total} lignes ({failed} en échec, traduites pendant la lecture)"
+  },
+  "prefetchDone": {
+    "message": "{site}{total} lignes pré-traduites"
+  },
+  "prefetching": {
+    "message": "{site}Pré-traduction : {done} / {total} lignes"
+  },
+  "errPrefix": {
+    "message": "[Échec de la traduction]"
+  },
+  "errReload": {
+    "message": "Extension mise à jour : rechargez la page"
+  },
+  "errUnknown": {
+    "message": "Erreur inconnue"
+  },
+  "errGoogle": {
+    "message": "Échec de la requête Google Traduction (HTTP {status})"
+  },
+  "errModel": {
+    "message": "Indiquez un modèle dans les réglages de l'extension"
+  },
+  "errKey": {
+    "message": "Indiquez une clé API dans les réglages de l'extension"
+  },
+  "errApi": {
+    "message": "Échec de la requête à l'API d'IA (HTTP {status})"
+  },
+  "errEmpty": {
+    "message": "L'API d'IA n'a rien renvoyé"
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "extName": {
+    "message": "Prelingo – Vorübersetzte Doppeluntertitel. Gratis, quelloffen, ohne API-Key"
+  },
+  "extDesc": {
+    "message": "Kostenlose Open-Source-Doppeluntertitel für Netflix, YouTube & mehr. Ganze Folgen vorübersetzt, ohne Verzögerung. Kein API-Key."
+  },
+  "engine": {
+    "message": "Übersetzungsdienst"
+  },
+  "engineLocal": {
+    "message": "Chrome offline (empfohlen)"
+  },
+  "engineGoogle": {
+    "message": "Google Übersetzer (kostenlos)"
+  },
+  "engineLlm": {
+    "message": "KI-Modell (OpenAI-kompatibel)"
+  },
+  "targetLang": {
+    "message": "Übersetzen in"
+  },
+  "apiBaseUrl": {
+    "message": "API-Endpunkt"
+  },
+  "apiModel": {
+    "message": "Modell"
+  },
+  "apiModelPh": {
+    "message": "z. B. deepseek-chat, qwen2.5:7b"
+  },
+  "apiKeyPh": {
+    "message": "Bei lokalen Modellen leer lassen"
+  },
+  "saveApi": {
+    "message": "KI-Einstellungen speichern"
+  },
+  "position": {
+    "message": "Position"
+  },
+  "posAbove": {
+    "message": "Über dem Original"
+  },
+  "posBelow": {
+    "message": "Unter dem Original"
+  },
+  "offsetY": {
+    "message": "Vertikaler Versatz"
+  },
+  "fontSize": {
+    "message": "Schriftgröße"
+  },
+  "textColor": {
+    "message": "Farbe"
+  },
+  "hideOriginal": {
+    "message": "Nur Übersetzung anzeigen"
+  },
+  "saved": {
+    "message": "Gespeichert"
+  },
+  "fillApiFirst": {
+    "message": "KI-Einstellungen ausfüllen und auf Speichern klicken"
+  },
+  "badUrl": {
+    "message": "Ungültiger API-Endpunkt"
+  },
+  "needPermission": {
+    "message": "Erlaube den Zugriff auf {origin}, um diese API zu nutzen"
+  },
+  "apiSaved": {
+    "message": "KI-Einstellungen gespeichert"
+  },
+  "localReady": {
+    "message": "Offline-Modell bereit – Übersetzung auf diesem Gerät"
+  },
+  "localNeedsClick": {
+    "message": "Klicke irgendwo auf die Videoseite, um das Offline-Modell herunterzuladen (bis dahin Google)"
+  },
+  "localDownloading": {
+    "message": "Offline-Modell wird geladen … {pct} % (bis dahin Google)"
+  },
+  "localUnsupported": {
+    "message": "Dieser Browser hat keinen Offline-Übersetzer (Desktop-Chrome 138+ nötig). Google wird verwendet."
+  },
+  "localPairUnsupported": {
+    "message": "Das Offline-Modell unterstützt dieses Sprachpaar nicht. Google wird verwendet."
+  },
+  "localError": {
+    "message": "Das Offline-Modell konnte nicht geladen werden. Google wird verwendet."
+  },
+  "perLine": {
+    "message": "{site}Übersetzung Zeile für Zeile (keine Untertiteldatei erfasst – Untertitel einschalten und Seite neu laden, um vorzuübersetzen)"
+  },
+  "prefetchFailed": {
+    "message": "{site}Vorübersetzt: {done} / {total} Zeilen ({failed} fehlgeschlagen, werden beim Abspielen übersetzt)"
+  },
+  "prefetchDone": {
+    "message": "{site}{total} Zeilen vorübersetzt"
+  },
+  "prefetching": {
+    "message": "{site}Vorübersetzung: {done} / {total} Zeilen"
+  },
+  "errPrefix": {
+    "message": "[Übersetzung fehlgeschlagen]"
+  },
+  "errReload": {
+    "message": "Erweiterung aktualisiert – Seite neu laden"
+  },
+  "errUnknown": {
+    "message": "Unbekannter Fehler"
+  },
+  "errGoogle": {
+    "message": "Anfrage an Google Übersetzer fehlgeschlagen (HTTP {status})"
+  },
+  "errModel": {
+    "message": "Modellname in den Einstellungen der Erweiterung angeben"
+  },
+  "errKey": {
+    "message": "API-Key in den Einstellungen der Erweiterung angeben"
+  },
+  "errApi": {
+    "message": "Anfrage an die KI-API fehlgeschlagen (HTTP {status})"
+  },
+  "errEmpty": {
+    "message": "Die KI-API hat nichts zurückgegeben"
+  }
+}

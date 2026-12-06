@@ -1,0 +1,128 @@
+{
+  "extName": {
+    "message": "Prelingo – Subtítulos duales pretraducidos. Gratis, libre, sin API key"
+  },
+  "extDesc": {
+    "message": "Subtítulos duales gratis y de código abierto para Netflix, YouTube y más. Episodios pretraducidos, sin retraso. Sin API key."
+  },
+  "engine": {
+    "message": "Motor de traducción"
+  },
+  "engineLocal": {
+    "message": "Chrome sin conexión (recomendado)"
+  },
+  "engineGoogle": {
+    "message": "Google Translate (gratis)"
+  },
+  "engineLlm": {
+    "message": "Modelo de IA (compatible con OpenAI)"
+  },
+  "targetLang": {
+    "message": "Traducir a"
+  },
+  "apiBaseUrl": {
+    "message": "Endpoint de la API"
+  },
+  "apiModel": {
+    "message": "Modelo"
+  },
+  "apiModelPh": {
+    "message": "p. ej. deepseek-chat, qwen2.5:7b"
+  },
+  "apiKeyPh": {
+    "message": "Déjalo vacío para modelos locales"
+  },
+  "saveApi": {
+    "message": "Guardar ajustes de IA"
+  },
+  "position": {
+    "message": "Posición"
+  },
+  "posAbove": {
+    "message": "Encima del original"
+  },
+  "posBelow": {
+    "message": "Debajo del original"
+  },
+  "offsetY": {
+    "message": "Ajuste vertical"
+  },
+  "fontSize": {
+    "message": "Tamaño de letra"
+  },
+  "textColor": {
+    "message": "Color"
+  },
+  "hideOriginal": {
+    "message": "Mostrar solo la traducción"
+  },
+  "saved": {
+    "message": "Guardado"
+  },
+  "fillApiFirst": {
+    "message": "Completa los ajustes de IA y pulsa Guardar"
+  },
+  "badUrl": {
+    "message": "Endpoint de la API no válido"
+  },
+  "needPermission": {
+    "message": "Permite el acceso a {origin} para usar esta API"
+  },
+  "apiSaved": {
+    "message": "Ajustes de IA guardados"
+  },
+  "localReady": {
+    "message": "Modelo sin conexión listo: traduciendo en este dispositivo"
+  },
+  "localNeedsClick": {
+    "message": "Haz clic en cualquier parte de la página del vídeo para descargar el modelo sin conexión (mientras tanto, Google)"
+  },
+  "localDownloading": {
+    "message": "Descargando el modelo sin conexión… {pct}% (mientras tanto, Google)"
+  },
+  "localUnsupported": {
+    "message": "Este navegador no tiene traductor sin conexión (requiere Chrome 138+ de escritorio). Se usa Google."
+  },
+  "localPairUnsupported": {
+    "message": "El modelo sin conexión no admite este par de idiomas. Se usa Google."
+  },
+  "localError": {
+    "message": "No se pudo cargar el modelo sin conexión. Se usa Google."
+  },
+  "perLine": {
+    "message": "{site}Traduciendo línea a línea (no se capturó el archivo de subtítulos: activa los subtítulos y recarga para pretraducir)"
+  },
+  "prefetchFailed": {
+    "message": "{site}Pretraducidas {done} / {total} líneas ({failed} fallidas, se traducirán al reproducir)"
+  },
+  "prefetchDone": {
+    "message": "{site}{total} líneas pretraducidas"
+  },
+  "prefetching": {
+    "message": "{site}Pretraduciendo: {done} / {total} líneas"
+  },
+  "errPrefix": {
+    "message": "[Error de traducción]"
+  },
+  "errReload": {
+    "message": "Extensión actualizada: recarga la página"
+  },
+  "errUnknown": {
+    "message": "Error desconocido"
+  },
+  "errGoogle": {
+    "message": "Falló la solicitud a Google Translate (HTTP {status})"
+  },
+  "errModel": {
+    "message": "Indica un modelo en los ajustes de la extensión"
+  },
+  "errKey": {
+    "message": "Indica una API key en los ajustes de la extensión"
+  },
+  "errApi": {
+    "message": "Falló la solicitud a la API de IA (HTTP {status})"
+  },
+  "errEmpty": {
+    "message": "La API de IA no devolvió nada"
+  }
+}

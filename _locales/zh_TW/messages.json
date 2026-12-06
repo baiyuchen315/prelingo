@@ -1,0 +1,128 @@
+{
+  "extName": {
+    "message": "Prelingo – 預先翻譯的雙語字幕｜免費開源，免 API Key"
+  },
+  "extDesc": {
+    "message": "免費開源的雙語字幕擴充功能，支援 Netflix、YouTube 等網站。整集預先翻譯，零延遲。免 API Key。"
+  },
+  "engine": {
+    "message": "翻譯引擎"
+  },
+  "engineLocal": {
+    "message": "Chrome 離線翻譯（推薦）"
+  },
+  "engineGoogle": {
+    "message": "Google 翻譯（免費）"
+  },
+  "engineLlm": {
+    "message": "AI 模型（OpenAI 相容介面）"
+  },
+  "targetLang": {
+    "message": "翻譯成"
+  },
+  "apiBaseUrl": {
+    "message": "介面網址"
+  },
+  "apiModel": {
+    "message": "模型"
+  },
+  "apiModelPh": {
+    "message": "例如 deepseek-chat、qwen2.5:7b"
+  },
+  "apiKeyPh": {
+    "message": "本機模型可留空"
+  },
+  "saveApi": {
+    "message": "儲存 AI 設定"
+  },
+  "position": {
+    "message": "位置"
+  },
+  "posAbove": {
+    "message": "原字幕上方"
+  },
+  "posBelow": {
+    "message": "原字幕下方"
+  },
+  "offsetY": {
+    "message": "上下微調"
+  },
+  "fontSize": {
+    "message": "字級"
+  },
+  "textColor": {
+    "message": "顏色"
+  },
+  "hideOriginal": {
+    "message": "只顯示譯文"
+  },
+  "saved": {
+    "message": "已儲存"
+  },
+  "fillApiFirst": {
+    "message": "請填寫 AI 介面設定後按「儲存」"
+  },
+  "badUrl": {
+    "message": "介面網址格式不正確"
+  },
+  "needPermission": {
+    "message": "需要允許存取 {origin} 才能呼叫此介面"
+  },
+  "apiSaved": {
+    "message": "AI 設定已儲存"
+  },
+  "localReady": {
+    "message": "離線模型已就緒，正在本機翻譯"
+  },
+  "localNeedsClick": {
+    "message": "在影片頁面任意點一下即可下載離線模型（下載前先用 Google）"
+  },
+  "localDownloading": {
+    "message": "正在下載離線模型… {pct}%（下載完成前先用 Google）"
+  },
+  "localUnsupported": {
+    "message": "此瀏覽器沒有離線翻譯（需要電腦版 Chrome 138 以上），已改用 Google"
+  },
+  "localPairUnsupported": {
+    "message": "離線模型不支援這組語言，已改用 Google"
+  },
+  "localError": {
+    "message": "離線模型載入失敗，已改用 Google"
+  },
+  "perLine": {
+    "message": "{site}逐句翻譯（未擷取到字幕檔，開啟字幕後重新整理頁面即可預先翻譯）"
+  },
+  "prefetchFailed": {
+    "message": "{site}已預先翻譯 {done} / {total} 句（{failed} 句失敗，播放時逐句補翻）"
+  },
+  "prefetchDone": {
+    "message": "{site}已預先翻譯 {total} 句"
+  },
+  "prefetching": {
+    "message": "{site}預先翻譯中：{done} / {total} 句"
+  },
+  "errPrefix": {
+    "message": "[翻譯失敗]"
+  },
+  "errReload": {
+    "message": "擴充功能已更新，請重新整理頁面"
+  },
+  "errUnknown": {
+    "message": "未知錯誤"
+  },
+  "errGoogle": {
+    "message": "Google 翻譯請求失敗（HTTP {status}）"
+  },
+  "errModel": {
+    "message": "請在擴充功能設定中填寫模型名稱"
+  },
+  "errKey": {
+    "message": "請在擴充功能設定中填寫 API Key"
+  },
+  "errApi": {
+    "message": "AI 介面請求失敗（HTTP {status}）"
+  },
+  "errEmpty": {
+    "message": "AI 介面沒有回傳內容"
+  }
+}

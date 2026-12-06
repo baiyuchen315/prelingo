@@ -1,0 +1,128 @@
+{
+  "extName": {
+    "message": "Prelingo – 미리 번역되는 이중 자막 | 무료·오픈소스·API 키 불필요"
+  },
+  "extDesc": {
+    "message": "Netflix, YouTube 등에서 쓰는 무료 오픈소스 이중 자막. 에피소드 전체를 미리 번역해 지연이 없습니다. API 키 불필요."
+  },
+  "engine": {
+    "message": "번역 엔진"
+  },
+  "engineLocal": {
+    "message": "Chrome 오프라인 번역(추천)"
+  },
+  "engineGoogle": {
+    "message": "Google 번역(무료)"
+  },
+  "engineLlm": {
+    "message": "AI 모델(OpenAI 호환 API)"
+  },
+  "targetLang": {
+    "message": "번역할 언어"
+  },
+  "apiBaseUrl": {
+    "message": "API 주소"
+  },
+  "apiModel": {
+    "message": "모델"
+  },
+  "apiModelPh": {
+    "message": "예: deepseek-chat, qwen2.5:7b"
+  },
+  "apiKeyPh": {
+    "message": "로컬 모델은 비워 두어도 됩니다"
+  },
+  "saveApi": {
+    "message": "AI 설정 저장"
+  },
+  "position": {
+    "message": "위치"
+  },
+  "posAbove": {
+    "message": "원래 자막 위"
+  },
+  "posBelow": {
+    "message": "원래 자막 아래"
+  },
+  "offsetY": {
+    "message": "위아래 미세 조정"
+  },
+  "fontSize": {
+    "message": "글자 크기"
+  },
+  "textColor": {
+    "message": "색상"
+  },
+  "hideOriginal": {
+    "message": "번역만 표시"
+  },
+  "saved": {
+    "message": "저장됨"
+  },
+  "fillApiFirst": {
+    "message": "AI 설정을 입력한 뒤 저장을 누르세요"
+  },
+  "badUrl": {
+    "message": "API 주소 형식이 올바르지 않습니다"
+  },
+  "needPermission": {
+    "message": "이 API를 쓰려면 {origin} 접근을 허용해야 합니다"
+  },
+  "apiSaved": {
+    "message": "AI 설정이 저장되었습니다"
+  },
+  "localReady": {
+    "message": "오프라인 모델 준비 완료 — 이 기기에서 번역 중"
+  },
+  "localNeedsClick": {
+    "message": "동영상 페이지 아무 곳이나 클릭하면 오프라인 모델을 내려받습니다(그동안 Google 사용)"
+  },
+  "localDownloading": {
+    "message": "오프라인 모델 내려받는 중… {pct}%(완료 전까지 Google 사용)"
+  },
+  "localUnsupported": {
+    "message": "이 브라우저에는 오프라인 번역이 없습니다(데스크톱 Chrome 138 이상 필요). Google을 사용합니다"
+  },
+  "localPairUnsupported": {
+    "message": "오프라인 모델이 이 언어 조합을 지원하지 않습니다. Google을 사용합니다"
+  },
+  "localError": {
+    "message": "오프라인 모델을 불러오지 못했습니다. Google을 사용합니다"
+  },
+  "perLine": {
+    "message": "{site}한 줄씩 번역 중(자막 파일을 가져오지 못했습니다. 자막을 켜고 새로고침하면 미리 번역됩니다)"
+  },
+  "prefetchFailed": {
+    "message": "{site}미리 번역 {done} / {total}줄({failed}줄 실패, 재생 중에 번역)"
+  },
+  "prefetchDone": {
+    "message": "{site}{total}줄 미리 번역 완료"
+  },
+  "prefetching": {
+    "message": "{site}미리 번역 중: {done} / {total}줄"
+  },
+  "errPrefix": {
+    "message": "[번역 실패]"
+  },
+  "errReload": {
+    "message": "확장 프로그램이 업데이트되었습니다. 페이지를 새로고침하세요"
+  },
+  "errUnknown": {
+    "message": "알 수 없는 오류"
+  },
+  "errGoogle": {
+    "message": "Google 번역 요청 실패(HTTP {status})"
+  },
+  "errModel": {
+    "message": "확장 프로그램 설정에서 모델 이름을 입력하세요"
+  },
+  "errKey": {
+    "message": "확장 프로그램 설정에서 API 키를 입력하세요"
+  },
+  "errApi": {
+    "message": "AI API 요청 실패(HTTP {status})"
+  },
+  "errEmpty": {
+    "message": "AI API가 아무것도 반환하지 않았습니다"
+  }
+}

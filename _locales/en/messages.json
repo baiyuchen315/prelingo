@@ -1,0 +1,128 @@
+{
+  "extName": {
+    "message": "Prelingo – Pre-Translated Dual Subtitles. Free, Open Source, No API Key"
+  },
+  "extDesc": {
+    "message": "Free, open-source dual subtitles for Netflix, YouTube & more. Whole episodes pre-translated for zero delay. No API key."
+  },
+  "engine": {
+    "message": "Translation engine"
+  },
+  "engineLocal": {
+    "message": "Chrome offline (recommended)"
+  },
+  "engineGoogle": {
+    "message": "Google Translate (free)"
+  },
+  "engineLlm": {
+    "message": "AI model (OpenAI-compatible)"
+  },
+  "targetLang": {
+    "message": "Translate into"
+  },
+  "apiBaseUrl": {
+    "message": "API endpoint"
+  },
+  "apiModel": {
+    "message": "Model"
+  },
+  "apiModelPh": {
+    "message": "e.g. deepseek-chat, qwen2.5:7b"
+  },
+  "apiKeyPh": {
+    "message": "Leave empty for local models"
+  },
+  "saveApi": {
+    "message": "Save AI settings"
+  },
+  "position": {
+    "message": "Position"
+  },
+  "posAbove": {
+    "message": "Above original"
+  },
+  "posBelow": {
+    "message": "Below original"
+  },
+  "offsetY": {
+    "message": "Vertical offset"
+  },
+  "fontSize": {
+    "message": "Font size"
+  },
+  "textColor": {
+    "message": "Color"
+  },
+  "hideOriginal": {
+    "message": "Show translation only"
+  },
+  "saved": {
+    "message": "Saved"
+  },
+  "fillApiFirst": {
+    "message": "Fill in the AI settings, then click Save"
+  },
+  "badUrl": {
+    "message": "Invalid API endpoint"
+  },
+  "needPermission": {
+    "message": "Allow access to {origin} to use this API"
+  },
+  "apiSaved": {
+    "message": "AI settings saved"
+  },
+  "localReady": {
+    "message": "Offline model ready — translating on this device"
+  },
+  "localNeedsClick": {
+    "message": "Click anywhere on the video page to download the offline model (using Google meanwhile)"
+  },
+  "localDownloading": {
+    "message": "Downloading offline model… {pct}% (using Google meanwhile)"
+  },
+  "localUnsupported": {
+    "message": "This browser has no offline translator (needs desktop Chrome 138+). Using Google."
+  },
+  "localPairUnsupported": {
+    "message": "The offline model doesn't support this language pair. Using Google."
+  },
+  "localError": {
+    "message": "The offline model failed to load. Using Google."
+  },
+  "perLine": {
+    "message": "{site}Translating line by line (no subtitle file captured — turn subtitles on and reload to pre-translate)"
+  },
+  "prefetchFailed": {
+    "message": "{site}Pre-translated {done} / {total} lines ({failed} failed, will translate while playing)"
+  },
+  "prefetchDone": {
+    "message": "{site}{total} lines pre-translated"
+  },
+  "prefetching": {
+    "message": "{site}Pre-translating: {done} / {total} lines"
+  },
+  "errPrefix": {
+    "message": "[Translation failed]"
+  },
+  "errReload": {
+    "message": "Extension updated — reload the page"
+  },
+  "errUnknown": {
+    "message": "Unknown error"
+  },
+  "errGoogle": {
+    "message": "Google Translate request failed (HTTP {status})"
+  },
+  "errModel": {
+    "message": "Set a model name in the extension settings"
+  },
+  "errKey": {
+    "message": "Set an API key in the extension settings"
+  },
+  "errApi": {
+    "message": "AI API request failed (HTTP {status})"
+  },
+  "errEmpty": {
+    "message": "The AI API returned nothing"
+  }
+}

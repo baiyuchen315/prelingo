@@ -1,6 +1,17 @@
 const $ = (id) => document.getElementById(id);
 const simpleFields = ['enabled', 'engine', 'targetLang', 'position', 'offsetY', 'fontSize', 'textColor', 'hideOriginal'];
 
+// Fill in localized text: data-i18n -> textContent, data-i18n-ph -> placeholder
+function localize() {
+  document.documentElement.lang = chrome.i18n.getUILanguage();
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach((el) => {
+    el.placeholder = t(el.dataset.i18nPh);
+  });
+}
+
 function setStatus(text, isError = false) {
   $('status').textContent = text;
   $('status').classList.toggle('error', isError);
@@ -27,6 +38,7 @@ function refreshUi() {
 }
 
 async function init() {
+  localize();
   for (const l of NZS_LANGS) $('targetLang').add(new Option(l.label, l.code));
 
   const s = await chrome.storage.sync.get(NZS_DEFAULTS);
@@ -38,68 +50,88 @@ async function init() {
   $('apiKey').value = apiKey;
   refreshUi();
 
-  // 普通设置：改了就保存
+  // Simple settings save as soon as they change
   for (const id of simpleFields) {
     $(id).addEventListener('input', async () => {
       refreshUi();
       await chrome.storage.sync.set({ [id]: readValue(id) });
       if (id === 'engine' && readValue(id) === 'llm' && !$('apiModel').value) {
-        setStatus('请填写 AI 接口设置后点“保存”');
+        setStatus(t('fillApiFirst'));
       } else {
-        setStatus('已保存');
+        setStatus(t('saved'));
       }
     });
   }
 
-  // AI 设置：点按钮保存，并申请访问该接口域名的权限
+  // AI settings: saved with the button, which also asks for access to that API's host
   $('saveApi').addEventListener('click', async () => {
     const base = $('apiBaseUrl').value.trim() || NZS_DEFAULTS.apiBaseUrl;
     let origin;
     try {
       origin = new URL(base).origin;
     } catch {
-      setStatus('接口地址格式不对', true);
+      setStatus(t('badUrl'), true);
       return;
     }
 
     const granted = await chrome.permissions.request({ origins: [origin + '/*'] });
     if (!granted) {
-      setStatus('需要允许访问 ' + origin + ' 才能调用该接口', true);
+      setStatus(t('needPermission', { origin }), true);
       return;
     }
 
     await chrome.storage.sync.set({ apiBaseUrl: base, apiModel: $('apiModel').value.trim() });
     await chrome.storage.local.set({ apiKey: $('apiKey').value.trim() });
-    setStatus('AI 设置已保存');
+    setStatus(t('apiSaved'));
   });
 }
 
-// 当前 Netflix 标签页的整集预翻译进度
-async function showPrefetch() {
+function showLine(el, text, color = '') {
+  el.textContent = text;
+  el.style.color = color;
+}
+
+// Status of the current video tab: offline model and pre-translation progress
+async function showTabStatus() {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id) return;
     const s = await chrome.tabs.sendMessage(tab.id, { type: 'nzs-status' });
     if (!s) return;
-    const el = $('prefetch');
-    const name = s.site ? s.site + ' · ' : '';
-    if (!s.tracks) {
-      el.textContent = name + '逐句翻译（未截到字幕文件，开启字幕后刷新页面可提前翻译）';
-      el.style.color = '#8c8c8c';
-    } else if (s.failed) {
-      el.textContent = `${name}预翻译：${s.done} / ${s.total} 句（${s.failed} 句失败，播放时逐句补翻）`;
-      el.style.color = '#d46b08';
+
+    const eng = $('engineState');
+    if (s.engine !== 'local') {
+      showLine(eng, '');
     } else {
-      el.textContent = s.done >= s.total
-        ? `${name}已提前翻译 ${s.total} 句`
-        : `${name}预翻译中：${s.done} / ${s.total} 句`;
-      el.style.color = '';
+      const l = s.local || {};
+      const states = {
+        ready: [t('localReady'), '#389e0d'],
+        'needs-click': [t('localNeedsClick'), '#d46b08'],
+        downloading: [t('localDownloading', { pct: l.progress || 0 }), '#1677ff'],
+        unsupported: [t('localUnsupported'), '#8c8c8c'],
+        'unsupported-pair': [t('localPairUnsupported'), '#8c8c8c'],
+        error: [t('localError'), '#d46b08']
+      };
+      const [text, color] = states[l.status] || ['', ''];
+      showLine(eng, text, color);
+    }
+
+    const el = $('prefetch');
+    const site = s.site ? s.site + ' · ' : '';
+    if (!s.tracks) {
+      showLine(el, t('perLine', { site }), '#8c8c8c');
+    } else if (s.failed) {
+      showLine(el, t('prefetchFailed', { site, done: s.done, total: s.total, failed: s.failed }), '#d46b08');
+    } else if (s.done >= s.total) {
+      showLine(el, t('prefetchDone', { site, total: s.total }));
+    } else {
+      showLine(el, t('prefetching', { site, done: s.done, total: s.total }));
     }
   } catch {
-    /* 当前不是 Netflix 页面 */
+    /* not a supported video page */
   }
 }
 
 init();
-showPrefetch();
-setInterval(showPrefetch, 1000);
+showTabStatus();
+setInterval(showTabStatus, 1000);
