@@ -5,13 +5,15 @@
 // on-device model read the episode once and list words that mean something else in
 // this story, each with a clearer rewrite that keeps the original word
 // ("cartel" -> "drug cartel"). The rewrites are applied to the source lines before
-// they go to the translator. The model only works in en/ja/es/de/fr, which is fine:
+// they go to the translator. Specialist jargon ("divertee") is replaced by a plain
+// phrase with the same meaning ("defendant in the diversion program"). The model only works in en/ja/es/de/fr, which is fine:
 // it never writes the translation, only clarifies the original.
 const NzsContext = (() => {
   const hasApi = typeof self.LanguageModel !== 'undefined';
   const LANGS = new Set(['en', 'ja', 'es', 'de', 'fr']);
   const MAX_CHARS = 12000; // how much of the episode the model reads
   const MIN_CONFIDENCE = 0.7;
+  const MIN_CONFIDENCE_JARGON = 0.8; // replacing a word is a bigger change: be stricter
 
   // status: idle | ready | needs-click | downloading | reading | unsupported | unsupported-lang | error
   const state = { status: hasApi ? 'idle' : 'unsupported', progress: 0, setting: '', terms: 0 };
@@ -28,14 +30,17 @@ const NzsContext = (() => {
   const SYSTEM =
     'You help a subtitle translator. You read the subtitles of one episode of a show or video. ' +
     'Machine translators translate one line at a time and pick the most common dictionary meaning of a word, ' +
-    'so words that mean something else in this story get mistranslated. ' +
-    'Your job: (1) describe the setting in one short sentence; ' +
-    '(2) list words or short phrases from the subtitles whose meaning HERE differs from their most common meaning, ' +
-    'for example "cartel" meaning a drug-trafficking organization, "cook" meaning to manufacture drugs, ' +
-    '"blue" meaning a blue-colored drug product. For each, give a rewrite in the same language as the subtitles ' +
-    'that KEEPS the original word and adds a few clarifying words, for example "cartel" -> "drug cartel", ' +
-    '"cook" -> "cook meth". Never list character names or place names. Never list words that are already clear. ' +
-    'Only list terms you are confident about, with a confidence from 0 to 1. At most 20 terms.';
+    'so some words get mistranslated. Your job: (1) describe the setting in one short sentence; ' +
+    '(2) list two kinds of terms from the subtitles. ' +
+    'kind "sense": common words whose meaning HERE differs from their most common meaning, ' +
+    'for example "cartel" meaning a drug-trafficking organization, "cook" meaning to manufacture drugs. ' +
+    'For these, the rewrite KEEPS the original word and adds a few clarifying words: "cartel" -> "drug cartel", "cook" -> "cook meth". ' +
+    'kind "jargon": specialist terms (legal, medical, police, finance, technical, military, slang) that a general translator ' +
+    'would likely render literally or wrongly, for example the legal term "divertee" or "plead out". ' +
+    'For these, the rewrite is a short plain-language phrase with the same meaning that fits in the sentence: ' +
+    '"divertee" -> "defendant in the diversion program", "plead out" -> "accept a plea deal". ' +
+    'Rewrites are in the same language as the subtitles. Never list character names or place names. ' +
+    'Never list words that are already clear. Only list terms you are confident about, with a confidence from 0 to 1. At most 20 terms.';
 
   const SCHEMA = {
     type: 'object',
@@ -48,10 +53,11 @@ const NzsContext = (() => {
           type: 'object',
           properties: {
             term: { type: 'string' },
+            kind: { type: 'string', enum: ['sense', 'jargon'] },
             rewrite: { type: 'string' },
             confidence: { type: 'number' }
           },
-          required: ['term', 'rewrite', 'confidence']
+          required: ['term', 'kind', 'rewrite', 'confidence']
         }
       }
     },
@@ -181,15 +187,16 @@ const NzsContext = (() => {
       const rewrite = String(t.rewrite || '').trim();
       const key = term.toLowerCase();
       if (!term || !rewrite || seen.has(key)) continue;
-      if (!(Number(t.confidence) >= MIN_CONFIDENCE)) continue;
-      if (term.length > 40 || rewrite.length > term.length + 40) continue;
-      if (!rewrite.toLowerCase().includes(key)) continue; // must keep the original word
-      if (rewrite.toLowerCase() === key) continue; // nothing added
+      const jargon = t.kind === 'jargon';
+      if (!(Number(t.confidence) >= (jargon ? MIN_CONFIDENCE_JARGON : MIN_CONFIDENCE))) continue;
+      if (term.length > 40 || rewrite.length > (jargon ? 60 : term.length + 40)) continue;
+      if (rewrite.toLowerCase() === key) continue; // nothing changed
+      if (!jargon && !rewrite.toLowerCase().includes(key)) continue; // "sense" rewrites keep the word
       const hits = text.match(termRegex(term)) || [];
       if (!hits.length) continue; // must actually be in this episode
       if (isLatin(term) && hits.every((h) => /^\p{Lu}/u.test(h)) && !/^\p{Lu}+$/u.test(term)) continue; // looks like a name
       seen.add(key);
-      out.push({ term, rewrite });
+      out.push({ term, rewrite, jargon });
     }
     return out.sort((a, b) => b.term.length - a.term.length);
   }
@@ -226,7 +233,7 @@ const NzsContext = (() => {
     if (!rewrites?.length) return line;
     let out = line;
     for (const { term, rewrite } of rewrites) {
-      if (out.toLowerCase().includes(rewrite.toLowerCase())) continue; // already clear
+      if (out.toLowerCase().includes(rewrite.toLowerCase())) continue; // already clear / already applied
       out = out.replace(termRegex(term), (m) =>
         /^\p{Lu}/u.test(m) ? rewrite.charAt(0).toUpperCase() + rewrite.slice(1) : rewrite
       );

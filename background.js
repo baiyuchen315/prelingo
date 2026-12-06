@@ -77,7 +77,7 @@ async function llmBrief(lines, title, s) {
     `你在为一集影视作品准备字幕翻译，目标语言是${lang}。先通读整集字幕，然后只输出一个 JSON 对象：` +
     `{"setting": "用${lang}一句话概括剧情背景和题材", "glossary": [{"source": "原文中出现的词", "target": "最符合本剧剧情的${lang}译法"}]}。` +
     'glossary 要包含：人名和外号、地名、组织名、反复出现的行话俚语，以及在本剧里意思和常见词义不同的词' +
-    '（例如犯罪剧里的 cartel 应译为“贩毒集团”而不是“卡特尔”）。最多 40 条，不要任何解释。';
+    '（例如犯罪剧里的 cartel 应译为“贩毒集团”而不是“卡特尔”），以及法律、医学、警务、金融等行业术语的规范译法（例如 divertee 应译为“转处当事人”而不是字面意思）。最多 40 条，不要任何解释。';
   const user = (title ? `片名：${title}\n\n` : '') + `字幕：\n${text}`;
 
   const headers = { 'Content-Type': 'application/json' };
