@@ -12,7 +12,9 @@
 
 ## Detailed description — English
 
-Prelingo shows a translation right next to the original subtitles on Netflix, YouTube and other video sites — and it translates the whole episode before you get there, so the translation appears the instant each line does.
+(Don't list site names here: the store rejects long lists of brand names as keyword spam. The supported sites are on GitHub.)
+
+Prelingo shows a translation right next to the original subtitles on popular streaming and online-course sites — and it translates the whole episode before you get there, so the translation appears the instant each line does.
 
 WHY PRELINGO
 • Pre-translated: Prelingo picks up the episode's subtitle file and translates it ahead of time. No waiting for each line.
@@ -22,7 +24,7 @@ WHY PRELINGO
 • Open source (MIT): every line of code is on GitHub.
 
 FEATURES
-• Works on Netflix, YouTube (including auto-generated captions), Prime Video, Disney+, Udemy, Coursera and Vimeo
+• Works on major streaming and online-course sites, including YouTube's auto-generated captions
 • Translate into 23 languages, from any source language
 • Translation above or below the original, or translation only
 • Adjustable size, color and vertical position; works in fullscreen
@@ -32,15 +34,15 @@ FEATURES
 HOW TO USE
 1. Turn on the video's subtitles (on YouTube, press CC).
 2. Press play. The translation appears automatically.
-3. The first time you use the offline translator for a language, click anywhere on the video page to let Chrome download it.
+3. The first time, click “Enable on-device AI” in the popup (or anywhere on the video page) so Chrome can download its offline models once.
 
-Prelingo is not affiliated with Netflix, YouTube, Amazon, Disney, Udemy, Coursera or Vimeo.
+Prelingo is an independent open-source project and is not affiliated with any video service.
 
 ---
 
 ## 详细说明 — 简体中文
 
-Prelingo 会在 Netflix、YouTube 等视频网站的原字幕旁边显示翻译，而且会提前把整集字幕翻译好，每句字幕出现的瞬间译文就同时出现。
+Prelingo 会在主流视频和网课网站的原字幕旁边显示翻译，而且会提前把整集字幕翻译好，每句字幕出现的瞬间译文就同时出现。
 
 为什么选择 Prelingo
 • 提前翻译：自动获取整集字幕文件并预先翻译，不用一句一句等。
@@ -50,7 +52,7 @@ Prelingo 会在 Netflix、YouTube 等视频网站的原字幕旁边显示翻译�
 • 开源（MIT 协议）：全部代码公开在 GitHub。
 
 功能
-• 支持 Netflix、YouTube（包括自动生成的字幕）、Prime Video、Disney+、Udemy、Coursera、Vimeo
+• 支持主流视频和网课网站，包括 YouTube 自动生成的字幕
 • 可翻译成 23 种语言，原字幕语言自动识别
 • 译文可显示在原字幕上方或下方，也可只显示译文
 • 可调字号、颜色和上下位置；支持全屏
@@ -60,9 +62,9 @@ Prelingo 会在 Netflix、YouTube 等视频网站的原字幕旁边显示翻译�
 使用方法
 1. 打开视频的字幕（YouTube 点 CC 按钮）。
 2. 开始播放，译文会自动出现。
-3. 第一次用离线翻译某种语言时，在视频页面任意点一下，让 Chrome 下载该语言的模型。
+3. 第一次使用时，在弹窗里点“启用本地 AI”（或在视频页面任意点一下），让 Chrome 下载一次离线模型。
 
-Prelingo 与 Netflix、YouTube、Amazon、Disney、Udemy、Coursera、Vimeo 均无关联。
+Prelingo 是独立的开源项目，与任何视频服务均无关联。
 
 ---
 
