@@ -245,9 +245,13 @@ const NzsContext = (() => {
     const lang = base(source);
     state.status = 'reading';
     state.progress = 0;
-    for (const k of Object.keys(report)) delete report[k];
-    report.lines = lines.length;
-    report.soundLines = lines.filter((l) => l.startsWith('[Sound: ')).length;
+    // each reading keeps its own report and publishes it, so two readings can't clash
+    const rep = { lines: lines.length, soundLines: lines.filter((l) => l.startsWith('[Sound: ')).length, parts: 0, failedParts: [], scenes: [] };
+    const publish = () => {
+      for (const k of Object.keys(report)) delete report[k];
+      Object.assign(report, rep);
+    };
+    publish();
     let base_;
     try {
       base_ = await self.LanguageModel.create({
@@ -255,9 +259,7 @@ const NzsContext = (() => {
         initialPrompts: [{ role: 'system', content: SYSTEM }]
       });
       const chunks = parts(lines);
-      report.parts = chunks.length;
-      report.failedParts = [];
-      report.scenes = [];
+      rep.parts = chunks.length;
       const best = new Map(); // term -> highest-confidence entry
       let setting = '';
       const people = [];
@@ -274,7 +276,7 @@ const NzsContext = (() => {
             data = JSON.parse(await session.prompt(prompt, { responseConstraint: SCHEMA }));
           } catch (err) {
             // format constraint not accepted, or output cut off: ask again for plain JSON
-            report.failedParts.push({ part: i + 1, retried: true, error: String(err?.name || '') + ': ' + String(err?.message || err).slice(0, 200) });
+            rep.failedParts.push({ part: i + 1, retried: true, error: String(err?.name || '') + ': ' + String(err?.message || err).slice(0, 200) });
             const raw = await (base_.clone ? await base_.clone() : base_).prompt(
               prompt + '\n\nReply with only a JSON object with the keys setting, people, scenes and terms ' +
                 '(each term: term, kind, rewrite, confidence). No other text.'
@@ -282,29 +284,32 @@ const NzsContext = (() => {
             data = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
           }
           if (!setting) setting = String(data.setting || '').slice(0, 160);
-          report.scenes.push(...(data.scenes || []).map((x) => `${i + 1}: ${x}`));
+          rep.scenes.push(...(data.scenes || []).map((x) => `${i + 1}: ${x}`));
           people.push(...(data.people || []));
           for (const t of data.terms || []) {
             const k = String(t.term || '').trim().toLowerCase();
             if (k && !(Number(best.get(k)?.confidence) >= Number(t.confidence))) best.set(k, t);
           }
         } catch (err) {
-          report.failedParts.push({ part: i + 1, error: String(err?.name || '') + ': ' + String(err?.message || err).slice(0, 200) });
+          rep.failedParts.push({ part: i + 1, error: String(err?.name || '') + ': ' + String(err?.message || err).slice(0, 200) });
         } finally {
           if (session !== base_) session.destroy?.();
         }
         state.progress = Math.round(((i + 1) / chunks.length) * 100);
+        publish();
       }
       const rejected = [];
       const rewrites = validate([...best.values()], lines.join('\n'), people, rejected);
-      Object.assign(report, { setting, people: [...new Set(people)], accepted: rewrites, rejected });
+      Object.assign(rep, { setting, people: [...new Set(people)], accepted: rewrites, rejected });
+      publish();
       state.status = 'ready';
       state.setting = setting;
       state.terms = rewrites.length;
       return { setting, rewrites };
     } catch (err) {
       state.status = 'error';
-      report.error = String(err?.name || '') + ': ' + String(err?.message || err).slice(0, 200);
+      rep.error = String(err?.name || '') + ': ' + String(err?.message || err).slice(0, 200);
+      publish();
       return null;
     } finally {
       base_?.destroy?.();

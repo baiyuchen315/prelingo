@@ -57,9 +57,15 @@
   const ccDone = new Set();
   const postCC = (m) => window.postMessage({ source: CTX, ...m }, '*');
 
+  // What we saw, for "Copy diagnostics"
+  const hookDiag = { bigJson: 0, withTimedText: 0, manifests: 0, tracks: [], keys: [] };
+  const postDiag = () => window.postMessage({ source: CTX, diag: hookDiag }, '*');
+
+  const tracksKey = (o) => Object.keys(o).find((k) => k.toLowerCase() === 'timedtexttracks');
   function findTracks(o, depth = 0) {
-    if (!o || typeof o !== 'object' || depth > 4) return null;
-    if (Array.isArray(o.timedtexttracks)) return o;
+    if (!o || typeof o !== 'object' || depth > 5) return null;
+    const k = tracksKey(o);
+    if (k && Array.isArray(o[k])) return { m: o, list: o[k] };
     for (const v of Object.values(o)) {
       const r = findTracks(v, depth + 1);
       if (r) return r;
@@ -79,16 +85,29 @@
   }
 
   async function onManifest(data) {
-    const m = findTracks(data);
-    if (!m) return;
+    const found = findTracks(data);
+    if (!found) {
+      if (hookDiag.keys.length < 5) hookDiag.keys.push(Object.keys(data || {}).slice(0, 12).join(','));
+      postDiag();
+      return;
+    }
+    const { m, list } = found;
+    hookDiag.manifests++;
+    hookDiag.tracks = list.slice(0, 20).map((t) =>
+      [t?.language, t?.languageDescription, t?.rawTrackType, t?.isForcedNarrative ? 'forced' : '', t?.isNoneTrack ? 'none' : '',
+        Object.keys(t?.ttDownloadables || {}).join('/')].filter(Boolean).join(' | ')
+    );
+    postDiag();
     const movieId = String(m.movieId || m.viewableId || '');
-    const cc = m.timedtexttracks.filter(
+    const cc = list.filter(
       (t) =>
         t && !t.isNoneTrack && !t.isForcedNarrative &&
         (t.rawTrackType === 'closedcaptions' || /\[CC\]|SDH/i.test(t.languageDescription || ''))
     );
     const track = cc.find((t) => /^en\b/i.test(t.language || '')) || cc[0];
     const url = track && ccUrl(track);
+    hookDiag.picked = track ? `${track.language} | ${track.languageDescription} | ${url ? 'has address' : 'no address'}` : 'no CC track in list';
+    postDiag();
     if (!url || ccDone.has(movieId + url)) return;
     ccDone.add(movieId + url);
     postCC({ pending: true, movieId });
@@ -109,7 +128,25 @@
     JSON.parse = function (text, reviver) {
       const out = origParse.call(this, text, reviver);
       try {
-        if (typeof text === 'string' && text.length > 200 && text.includes('"timedtexttracks"')) onManifest(out);
+        if (typeof text === 'string' && text.length > 5000) {
+          hookDiag.bigJson++;
+          if (/timedtexttracks/i.test(text)) {
+            hookDiag.withTimedText++;
+            onManifest(out);
+          }
+        }
+      } catch {
+        /* never break the player */
+      }
+      return out;
+    };
+    // some builds read the response with Response.json() instead
+    const origJson = Response.prototype.json;
+    Response.prototype.json = async function () {
+      const out = await origJson.call(this);
+      try {
+        hookDiag.responseJson = (hookDiag.responseJson || 0) + 1;
+        if (out && typeof out === 'object' && findTracks(out)) onManifest(out);
       } catch {
         /* never break the player */
       }
@@ -117,7 +154,10 @@
     };
   }
   window.addEventListener('message', (e) => {
-    if (e.source === window && e.data?.source === 'nzs-ready') ccPosted.forEach(postCC);
+    if (e.source === window && e.data?.source === 'nzs-ready') {
+      ccPosted.forEach(postCC);
+      postDiag();
+    }
   });
 
   // ---- XMLHttpRequest ----

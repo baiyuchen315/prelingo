@@ -70,6 +70,10 @@
   window.addEventListener('message', (e) => {
     const d = e.data;
     if (e.source !== window || d?.source !== 'nzs-context-file') return;
+    if (d.diag) {
+      diag.pageData = d.diag;
+      return;
+    }
     if (d.pending) sceneCC.set(d.movieId, { pending: Date.now() });
     else if (d.failed) {
       sceneCC.delete(d.movieId);
@@ -265,6 +269,19 @@
   async function understand(id, cues, src) {
     const key = id + '|' + (settings.engine === 'llm' ? settings.targetLang + '|' + settings.apiModel : '');
     if (understood.has(key)) return understood.get(key);
+    // already being read (e.g. translation restarted meanwhile): wait for that reading
+    if (inFlight.has(key)) return inFlight.get(key);
+    const p = understandNow(id, cues, src, key);
+    inFlight.set(key, p);
+    try {
+      return await p;
+    } finally {
+      inFlight.delete(key);
+    }
+  }
+  const inFlight = new Map();
+
+  async function understandNow(id, cues, src, key) {
     const texts = await withSceneClues(cues, src);
     let u = {};
 
