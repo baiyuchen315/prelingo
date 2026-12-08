@@ -41,13 +41,18 @@ const NzsContext = (() => {
     'Also list the names (first names, last names, nicknames) of the people in this part under "people". ' +
     'kind "sense": a common word whose meaning HERE differs from its most common meaning. The rewrite KEEPS the word and adds ' +
     'a few clarifying words: "cartel" -> "drug cartel", "cook" -> "cook meth". ' +
-    'kind "jargon": a specialist term (legal, medical, police, finance, technical, military, slang) a general translator would ' +
-    'render literally. The rewrite is a short plain phrase with the same meaning: "divertee" -> "defendant in the diversion program". ' +
+    'kind "jargon": a rare specialist term (legal, medical, police, finance, technical, military, slang) that a general translator ' +
+    'would likely get WRONG. The rewrite is a short plain phrase with the same meaning: "divertee" -> "defendant in the diversion program". ' +
+    'Do NOT list common terms that translators already handle well, such as "jail time", "misdemeanor", "felony", "plea", ' +
+    '"statute of limitations", "fine", "Your Honor". ' +
     'kind "phrase": an idiom or everyday expression in one line that a literal translation would get wrong. Copy the phrase EXACTLY ' +
     'as it appears in the line, and rewrite it in plain words: "the least I can do is the dishes" -> "the least I can do is wash the dishes", ' +
     '"break a leg" -> "good luck". ' +
     'kind "product": the name of a drink, food, dish, product, brand or company that viewers may not recognize. The rewrite KEEPS ' +
     'the name and adds what it is in 1-3 words: "Calvados" -> "Calvados apple brandy", "Cinnabon" -> "Cinnabon bakery". ' +
+    'Rules for every rewrite: prefer keeping the original word and adding a clarifier ("mule" -> "drug mule") over replacing it; ' +
+    'the rewrite must drop into the sentence in place of the term and leave it grammatical (same part of speech, no repeated words); ' +
+    'write it in lowercase unless it starts with a name. ' +
     'Never list people\'s names or place names. Never list anything already clear. Only list terms you are confident about, ' +
     'with a confidence from 0 to 1. At most 15 terms.';
 
@@ -295,14 +300,18 @@ const NzsContext = (() => {
         } finally {
           if (session !== base_) session.destroy?.();
         }
-        state.progress = Math.round(((i + 1) / chunks.length) * 100);
+        state.progress = Math.min(95, Math.round(((i + 1) / chunks.length) * 100));
         publish();
       }
       const rejected = [];
-      const rewrites = validate([...best.values()], lines.join('\n'), people, rejected);
-      Object.assign(rep, { setting, people: [...new Set(people)], accepted: rewrites, rejected });
+      rep.rejected = rejected;
+      const valid = validate([...best.values()], lines.join('\n'), people, rejected);
+      const realLines = lines.filter((l) => !l.startsWith('[Sound: '));
+      const rewrites = await review(base_, valid, realLines, setting, rep);
+      Object.assign(rep, { setting, people: [...new Set(people)], accepted: rewrites });
       publish();
       state.status = 'ready';
+      state.progress = 100;
       state.setting = setting;
       state.terms = rewrites.length;
       return { setting, rewrites };
@@ -316,15 +325,78 @@ const NzsContext = (() => {
     }
   }
 
+  // Second look: show each change as before/after lines and keep only the ones the model approves
+  const REVIEW =
+    'You check edits made to subtitle lines before they go to a machine translator. Each numbered change replaced a term ' +
+    'in some lines. Approve a change only if EVERY changed line is grammatical, natural English, means exactly the same as ' +
+    'the original in this story, and is clearly easier for a machine translator to get right. Reject changes that make a line ' +
+    'awkward, repeat words, change the meaning, or replace an ordinary term a translator already handles well.';
+  const REVIEW_SCHEMA = {
+    type: 'object',
+    properties: {
+      verdicts: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: { id: { type: 'number' }, approve: { type: 'boolean' }, why: { type: 'string' } },
+          required: ['id', 'approve']
+        }
+      }
+    },
+    required: ['verdicts']
+  };
+
+  async function review(base, rewrites, lines, setting, rep) {
+    if (!rewrites.length) return rewrites;
+    const items = rewrites.map((r, i) => {
+      const examples = [];
+      for (const l of lines) {
+        if (examples.length >= 3) break;
+        const after = apply(l, [r]);
+        if (after !== l) examples.push({ before: l.replace(/\n/g, ' '), after: after.replace(/\n/g, ' ') });
+      }
+      return { id: i + 1, r, examples };
+    });
+    const keep = new Set(items.map((x) => x.id));
+    for (let i = 0; i < items.length; i += 8) {
+      const batch = items.slice(i, i + 8);
+      const text =
+        (setting ? `Setting: ${setting}\n\n` : '') +
+        batch
+          .map((x) => `Change ${x.id}: "${x.r.term}" -> "${x.r.rewrite}"\n` + x.examples.map((e) => `  before: ${e.before}\n  after:  ${e.after}`).join('\n'))
+          .join('\n\n');
+      const session = base.clone ? await base.clone() : base;
+      try {
+        const out = JSON.parse(await session.prompt(text, { responseConstraint: REVIEW_SCHEMA }));
+        for (const v of out.verdicts || []) {
+          const x = batch.find((b) => b.id === Number(v.id));
+          if (x && v.approve === false) {
+            keep.delete(x.id);
+            rep.rejected.push({ term: x.r.term, kind: x.r.kind, rewrite: x.r.rewrite, reason: 'review: ' + String(v.why || 'not approved').slice(0, 120) });
+          }
+        }
+      } catch (err) {
+        rep.reviewError = String(err?.name || '') + ': ' + String(err?.message || err).slice(0, 200); // keep the batch as is
+      } finally {
+        if (session !== base) session.destroy?.();
+      }
+    }
+    return items.filter((x) => keep.has(x.id)).map((x) => x.r);
+  }
+
   // Apply the rewrites to one subtitle line
   function apply(line, rewrites) {
     if (!rewrites?.length) return line;
     let out = line;
     for (const { term, rewrite } of rewrites) {
       if (out.toLowerCase().includes(rewrite.toLowerCase())) continue; // already clear / already applied
-      out = out.replace(termRegex(term), (m) =>
-        /^\p{Lu}/u.test(m) ? rewrite.charAt(0).toUpperCase() + rewrite.slice(1) : rewrite
-      );
+      out = out.replace(termRegex(term), (m) => {
+        if (/^\p{Lu}/u.test(m)) return rewrite.charAt(0).toUpperCase() + rewrite.slice(1);
+        // mid-sentence: lowercase the first letter unless it's an acronym or a name kept from the term ("DEA", "Calvados")
+        const first = rewrite.split(/\s+/)[0];
+        if (/^\p{Lu}{2,}/u.test(first) || term.toLowerCase().startsWith(first.toLowerCase()) && /^\p{Lu}/u.test(term)) return rewrite;
+        return rewrite.charAt(0).toLowerCase() + rewrite.slice(1);
+      });
     }
     return out;
   }

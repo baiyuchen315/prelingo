@@ -363,7 +363,7 @@
         const tr = resp.translations[i];
         if (!tr) return;
         const n = P.normalize(l);
-        if (diag.refined.length < 40) diag.refined.push({ original: l, sentAs: NzsContext.apply(l, u.rewrites), translation: tr });
+        if (diag.refined.length < 40) diag.refined.push({ track: id, original: l, sentAs: NzsContext.apply(l, u.rewrites), translation: tr });
         refined.set(n, tr);
         pre.set(n, tr);
       });
