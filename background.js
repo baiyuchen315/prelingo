@@ -77,7 +77,7 @@ async function llmBrief(lines, title, s) {
     `你在为一集影视作品准备字幕翻译，目标语言是${lang}。先通读整集字幕，然后只输出一个 JSON 对象：` +
     `{"setting": "用${lang}一句话概括剧情背景和题材", "glossary": [{"source": "原文中出现的词", "target": "最符合本剧剧情的${lang}译法"}]}。` +
     'glossary 要包含：人名和外号、地名、组织名、反复出现的行话俚语，以及在本剧里意思和常见词义不同的词' +
-    '（例如犯罪剧里的 cartel 应译为“贩毒集团”而不是“卡特尔”），以及法律、医学、警务、金融等行业术语的规范译法（例如 divertee 应译为“转处当事人”而不是字面意思）。最多 40 条，不要任何解释。';
+    '（例如犯罪剧里的 cartel 应译为“贩毒集团”而不是“卡特尔”），以及法律、医学、警务、金融等行业术语的规范译法（例如 divertee 应译为“转处当事人”而不是字面意思），以及酒、食物、品牌等观众可能不认识的名称（例如 Calvados 译为“卡尔瓦多斯苹果白兰地”，让观众知道是什么）。最多 40 条，不要任何解释。';
   const user = (title ? `片名：${title}\n\n` : '') + `字幕：\n${text}`;
 
   const headers = { 'Content-Type': 'application/json' };
@@ -111,7 +111,7 @@ async function llmTranslate(text, context, s, brief) {
 
   const system =
     `你是专业的影视字幕翻译。把用户给出的字幕翻译成${langName(s.targetLang)}。` +
-    '要求：口语化、简洁、符合剧情语气；人名保持常见译名；保留原有换行；只输出译文，不要解释。' +
+    '要求：口语化、简洁、符合剧情语气；按场景理解习惯说法（例如饭后说 the least I can do is the dishes 是“至少让我洗碗吧”）；人名保持常见译名；保留原有换行；只输出译文，不要解释。' +
     briefPrompt(brief);
   const user = context.length
     ? `上文（仅供参考，不要翻译）：\n${context.join('\n')}\n\n需要翻译的字幕：\n${text}`
@@ -196,7 +196,7 @@ async function llmBatch(lines, s, brief) {
 
   const system =
     `你是专业的影视字幕翻译。用户会给出一个 JSON 字符串数组，每个元素是一条按顺序排列的字幕。` +
-    `逐条翻译成${langName(s.targetLang)}，口语化、简洁、符合剧情语气，可以参考前后句理解意思。` +
+    `逐条翻译成${langName(s.targetLang)}，口语化、简洁、符合剧情语气，参考前后句按场景理解习惯说法（例如饭后说 the least I can do is the dishes 是“至少让我洗碗吧”）。` +
     '只输出一个长度完全相同的 JSON 字符串数组，不要任何解释。' +
     briefPrompt(brief);
 

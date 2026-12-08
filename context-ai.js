@@ -11,9 +11,11 @@
 const NzsContext = (() => {
   const hasApi = typeof self.LanguageModel !== 'undefined';
   const LANGS = new Set(['en', 'ja', 'es', 'de', 'fr']);
-  const MAX_CHARS = 12000; // how much of the episode the model reads
+  const PART_CHARS = 3500; // read the episode in parts of this size
+  const MAX_PARTS = 16; // ~56k characters: more than a feature film
   const MIN_CONFIDENCE = 0.7;
-  const MIN_CONFIDENCE_JARGON = 0.8; // replacing a word is a bigger change: be stricter
+  const MIN_CONFIDENCE_JARGON = 0.8; // replacing words is a bigger change: be stricter
+  const MIN_CONFIDENCE_PRODUCT = 0.85; // names: only when sure it isn't a person or place
 
   // status: idle | ready | needs-click | downloading | reading | unsupported | unsupported-lang | error
   const state = { status: hasApi ? 'idle' : 'unsupported', progress: 0, setting: '', terms: 0 };
@@ -28,32 +30,35 @@ const NzsContext = (() => {
   });
 
   const SYSTEM =
-    'You help a subtitle translator. You read the subtitles of one episode of a show or video. ' +
-    'Machine translators translate one line at a time and pick the most common dictionary meaning of a word, ' +
-    'so some words get mistranslated. Your job: (1) describe the setting in one short sentence; ' +
-    '(2) list two kinds of terms from the subtitles. ' +
-    'kind "sense": common words whose meaning HERE differs from their most common meaning, ' +
-    'for example "cartel" meaning a drug-trafficking organization, "cook" meaning to manufacture drugs. ' +
-    'For these, the rewrite KEEPS the original word and adds a few clarifying words: "cartel" -> "drug cartel", "cook" -> "cook meth". ' +
-    'kind "jargon": specialist terms (legal, medical, police, finance, technical, military, slang) that a general translator ' +
-    'would likely render literally or wrongly, for example the legal term "divertee" or "plead out". ' +
-    'For these, the rewrite is a short plain-language phrase with the same meaning that fits in the sentence: ' +
-    '"divertee" -> "defendant in the diversion program", "plead out" -> "accept a plea deal". ' +
-    'Rewrites are in the same language as the subtitles. Never list character names or place names. ' +
-    'Never list words that are already clear. Only list terms you are confident about, with a confidence from 0 to 1. At most 20 terms.';
+    'You help a subtitle translator. You read the subtitles of a show or video, one part at a time. ' +
+    'Machine translators translate one line at a time and take every word literally, so some lines get mistranslated. ' +
+    'Your job: (1) describe the setting in one short sentence; (2) list terms from THIS part of the subtitles, of four kinds. ' +
+    'Also list the names (first names, last names, nicknames) of the people in this part under "people". ' +
+    'kind "sense": a common word whose meaning HERE differs from its most common meaning. The rewrite KEEPS the word and adds ' +
+    'a few clarifying words: "cartel" -> "drug cartel", "cook" -> "cook meth". ' +
+    'kind "jargon": a specialist term (legal, medical, police, finance, technical, military, slang) a general translator would ' +
+    'render literally. The rewrite is a short plain phrase with the same meaning: "divertee" -> "defendant in the diversion program". ' +
+    'kind "phrase": an idiom or everyday expression in one line that a literal translation would get wrong. Copy the phrase EXACTLY ' +
+    'as it appears in the line, and rewrite it in plain words: "the least I can do is the dishes" -> "the least I can do is wash the dishes", ' +
+    '"break a leg" -> "good luck". ' +
+    'kind "product": the name of a drink, food, dish, product, brand or company that viewers may not recognize. The rewrite KEEPS ' +
+    'the name and adds what it is in 1-3 words: "Calvados" -> "Calvados apple brandy", "Cinnabon" -> "Cinnabon bakery". ' +
+    'Never list people\'s names or place names. Never list anything already clear. Only list terms you are confident about, ' +
+    'with a confidence from 0 to 1. At most 15 terms.';
 
   const SCHEMA = {
     type: 'object',
     properties: {
       setting: { type: 'string' },
+      people: { type: 'array', items: { type: 'string' }, maxItems: 30 },
       terms: {
         type: 'array',
-        maxItems: 20,
+        maxItems: 15,
         items: {
           type: 'object',
           properties: {
             term: { type: 'string' },
-            kind: { type: 'string', enum: ['sense', 'jargon'] },
+            kind: { type: 'string', enum: ['sense', 'jargon', 'phrase', 'product'] },
             rewrite: { type: 'string' },
             confidence: { type: 'number' }
           },
@@ -61,7 +66,7 @@ const NzsContext = (() => {
         }
       }
     },
-    required: ['setting', 'terms']
+    required: ['setting', 'people', 'terms']
   };
 
   function startDownload(lang) {
@@ -154,18 +159,22 @@ const NzsContext = (() => {
     return false;
   }
 
-  // Spread the sample across the whole episode, not just the opening scene
-  function sample(lines) {
-    const all = lines.join('\n');
-    if (all.length <= MAX_CHARS) return all;
-    const step = all.length / MAX_CHARS;
+  // Split the whole episode into parts the on-device model can read in one go
+  function parts(lines) {
     const out = [];
-    let used = 0;
-    for (let i = 0; i < lines.length && used < MAX_CHARS; i += Math.max(1, Math.round(step))) {
-      out.push(lines[i]);
-      used += lines[i].length + 1;
+    let cur = [];
+    let len = 0;
+    for (const l of lines) {
+      if (len + l.length > PART_CHARS && cur.length) {
+        out.push(cur.join('\n'));
+        cur = [];
+        len = 0;
+      }
+      cur.push(l);
+      len += l.length + 1;
     }
-    return out.join('\n');
+    if (cur.length) out.push(cur.join('\n'));
+    return out.slice(0, MAX_PARTS);
   }
 
   const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -178,8 +187,15 @@ const NzsContext = (() => {
       : new RegExp(escapeRe(term), 'gu');
   }
 
+  // "Jimmy, the dishes can wait." / "Thanks, Jimmy." -> Jimmy is a person
+  function isVocative(term, text) {
+    const t = escapeRe(term);
+    return new RegExp(`(^|[\\n.!?]\\s*-?\\s*)${t}\\s*,|,\\s*${t}\\s*[.!?]`, 'mu').test(text);
+  }
+
   // Keep only safe, useful rewrites
-  function validate(terms, text) {
+  function validate(terms, text, people = []) {
+    const names = new Set(people.flatMap((p) => String(p).toLowerCase().split(/\s+/)));
     const seen = new Set();
     const out = [];
     for (const t of terms || []) {
@@ -187,44 +203,75 @@ const NzsContext = (() => {
       const rewrite = String(t.rewrite || '').trim();
       const key = term.toLowerCase();
       if (!term || !rewrite || seen.has(key)) continue;
-      const jargon = t.kind === 'jargon';
-      if (!(Number(t.confidence) >= (jargon ? MIN_CONFIDENCE_JARGON : MIN_CONFIDENCE))) continue;
-      if (term.length > 40 || rewrite.length > (jargon ? 60 : term.length + 40)) continue;
+      const kind = ['jargon', 'phrase', 'product'].includes(t.kind) ? t.kind : 'sense';
+      const keepsWord = kind === 'sense' || kind === 'product';
+      const minConf = kind === 'sense' ? MIN_CONFIDENCE : kind === 'product' ? MIN_CONFIDENCE_PRODUCT : MIN_CONFIDENCE_JARGON;
+      if (!(Number(t.confidence) >= minConf)) continue;
+      if (term.length > (kind === 'phrase' ? 80 : 40)) continue;
+      if (rewrite.length > (kind === 'jargon' ? 60 : term.length + 40)) continue;
       if (rewrite.toLowerCase() === key) continue; // nothing changed
-      if (!jargon && !rewrite.toLowerCase().includes(key)) continue; // "sense" rewrites keep the word
+      if (keepsWord && !rewrite.toLowerCase().includes(key)) continue; // must keep the word / name
+      if (kind === 'phrase' && !/\s/.test(term)) continue; // a phrase, not a single word
+      if (kind === 'product' && rewrite.split(/\s+/).length - term.split(/\s+/).length > 3) continue;
       const hits = text.match(termRegex(term)) || [];
       if (!hits.length) continue; // must actually be in this episode
-      if (isLatin(term) && hits.every((h) => /^\p{Lu}/u.test(h)) && !/^\p{Lu}+$/u.test(term)) continue; // looks like a name
+      if (term.split(/\s+/).some((w) => names.has(w.toLowerCase()))) continue; // a person
+      if (/^\p{Lu}/u.test(term) && isVocative(term, text)) continue; // someone is addressed by it: a person
+      // a single capitalized word that's always capitalized looks like a name (products are the exception)
+      if (kind !== 'product' && !/\s/.test(term) && isLatin(term) && hits.every((h) => /^\p{Lu}/u.test(h)) && !/^\p{Lu}+$/u.test(term)) continue;
       seen.add(key);
-      out.push({ term, rewrite, jargon });
+      out.push({ term, rewrite, kind });
     }
     return out.sort((a, b) => b.term.length - a.term.length);
   }
 
-  // Read the episode once; returns { setting, rewrites } or null
+  // Read the whole episode, part by part, in the background; returns { setting, rewrites } or null
   async function analyze(lines, source, title = '') {
     const lang = base(source);
     state.status = 'reading';
-    let session;
+    state.progress = 0;
+    let base_;
     try {
-      session = await self.LanguageModel.create({
+      base_ = await self.LanguageModel.create({
         ...opts(lang),
         initialPrompts: [{ role: 'system', content: SYSTEM }]
       });
-      const text = sample(lines);
-      const prompt = (title ? `Title: ${title}\n\n` : '') + `Subtitles:\n${text}`;
-      const raw = await session.prompt(prompt, { responseConstraint: SCHEMA });
-      const data = JSON.parse(raw);
-      const rewrites = validate(data.terms, lines.join('\n'));
+      const chunks = parts(lines);
+      const best = new Map(); // term -> highest-confidence entry
+      let setting = '';
+      const people = [];
+      for (let i = 0; i < chunks.length; i++) {
+        // fresh context for each part, so earlier parts don't fill up the model's memory
+        const session = base_.clone ? await base_.clone() : base_;
+        try {
+          const prompt =
+            (title ? `Title: ${title}\n` : '') +
+            (setting ? `Setting: ${setting}\n` : '') +
+            `Part ${i + 1} of ${chunks.length}. Subtitles:\n${chunks[i]}`;
+          const data = JSON.parse(await session.prompt(prompt, { responseConstraint: SCHEMA }));
+          if (!setting) setting = String(data.setting || '').slice(0, 160);
+          people.push(...(data.people || []));
+          for (const t of data.terms || []) {
+            const k = String(t.term || '').trim().toLowerCase();
+            if (k && !(Number(best.get(k)?.confidence) >= Number(t.confidence))) best.set(k, t);
+          }
+        } catch {
+          /* one unreadable part shouldn't lose the rest */
+        } finally {
+          if (session !== base_) session.destroy?.();
+        }
+        state.progress = Math.round(((i + 1) / chunks.length) * 100);
+      }
+      const rewrites = validate([...best.values()], lines.join('\n'), people);
       state.status = 'ready';
-      state.setting = String(data.setting || '').slice(0, 160);
+      state.setting = setting;
       state.terms = rewrites.length;
-      return { setting: state.setting, rewrites };
+      return { setting, rewrites };
     } catch {
       state.status = 'error';
       return null;
     } finally {
-      session?.destroy?.();
+      base_?.destroy?.();
     }
   }
 
