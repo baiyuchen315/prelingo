@@ -15,7 +15,7 @@ const NzsContext = (() => {
   const MAX_PARTS = 16; // ~56k characters: more than a feature film
   const MIN_CONFIDENCE = 0.7;
   const MIN_CONFIDENCE_JARGON = 0.8; // replacing words is a bigger change: be stricter
-  const MIN_CONFIDENCE_PRODUCT = 0.85; // names: only when sure it isn't a person or place
+  const MIN_CONFIDENCE_PRODUCT = 0.75; // keeps the name, so low risk; people and places are filtered separately
 
   const report = {}; // what the last reading found, for "Copy diagnostics"
   // status: idle | ready | needs-click | downloading | reading | unsupported | unsupported-lang | error
@@ -24,7 +24,7 @@ const NzsContext = (() => {
   let armed = false;
   let downloading = null;
 
-  const base = (code) => String(code || '').toLowerCase().split(/[-_]/)[0];
+  const langBase = (code) => String(code || '').toLowerCase().split(/[-_]/)[0];
   const opts = (lang) => ({
     expectedInputs: [{ type: 'text', languages: [lang] }],
     expectedOutputs: [{ type: 'text', languages: [lang] }]
@@ -54,17 +54,17 @@ const NzsContext = (() => {
     'the rewrite must drop into the sentence in place of the term and leave it grammatical (same part of speech, no repeated words); ' +
     'write it in lowercase unless it starts with a name. ' +
     'Never list people\'s names or place names. Never list anything already clear. Only list terms you are confident about, ' +
-    'with a confidence from 0 to 1. At most 15 terms.';
+    'with a confidence from 0 to 1. At most 10 terms. Keep every note short.';
 
   const SCHEMA = {
     type: 'object',
     properties: {
       setting: { type: 'string' },
-      people: { type: 'array', items: { type: 'string' }, maxItems: 30 },
-      scenes: { type: 'array', items: { type: 'string' }, maxItems: 8 },
+      people: { type: 'array', items: { type: 'string' }, maxItems: 12 },
+      scenes: { type: 'array', items: { type: 'string' }, maxItems: 4 },
       terms: {
         type: 'array',
-        maxItems: 15,
+        maxItems: 10,
         items: {
           type: 'object',
           properties: {
@@ -148,7 +148,7 @@ const NzsContext = (() => {
       state.status = 'unsupported';
       return false;
     }
-    const lang = base(source);
+    const lang = langBase(source);
     if (!LANGS.has(lang)) {
       state.status = 'unsupported-lang';
       return false;
@@ -198,6 +198,26 @@ const NzsContext = (() => {
       : new RegExp(escapeRe(term), 'gu');
   }
 
+  // Obvious grammar damage a rewrite would cause in the lines it touches
+  const GRAMMAR = [
+    [/\b(\w+)\s+\1\b/i, 'repeats a word'],
+    [/\b(a|an|the|my|your|his|her|its|our|their|this|that|some|any|no)\s+(a|an|the|my|your|his|her|its|our|their|in|on|at|to|of|for|with|from)\b/i, 'two determiners in a row'],
+    [/\ban\s+[bcdfgjklmnpqrstvwxz]/i, '"an" before a consonant'],
+    [/\ba\s+[aeio]\w/i, '"a" before a vowel']
+  ];
+  const count = (re, s) => (s.match(new RegExp(re.source, 'gi')) || []).length;
+  function breaksGrammar(r, text) {
+    let n = 0;
+    for (const line of text.split('\n')) {
+      if (line.startsWith('[Sound: ')) continue;
+      const after = apply(line, [r]);
+      if (after === line) continue;
+      for (const [re, why] of GRAMMAR) if (count(re, after) > count(re, line)) return 'grammar: ' + why;
+      if (++n >= 20) break;
+    }
+    return '';
+  }
+
   // "Jimmy, the dishes can wait." / "Thanks, Jimmy." -> Jimmy is a person
   function isVocative(term, text) {
     const t = escapeRe(term);
@@ -229,6 +249,8 @@ const NzsContext = (() => {
         if (kind === 'product' && rewrite.split(/\s+/).length - term.split(/\s+/).length > 3) return 'too many words added';
         const hits = text.match(termRegex(term)) || [];
         if (!hits.length) return 'not found in the subtitles';
+        const broken = breaksGrammar({ term, rewrite }, text);
+        if (broken) return broken;
         if (term.split(/\s+/).some((w) => names.has(w.toLowerCase()))) return "a person's name";
         if (/^\p{Lu}/u.test(term) && isVocative(term, text)) return 'used to address someone (a name)';
         if (kind !== 'product' && !/\s/.test(term) && isLatin(term) && hits.every((h) => /^\p{Lu}/u.test(h)) && !/^\p{Lu}+$/u.test(term))
@@ -247,7 +269,7 @@ const NzsContext = (() => {
 
   // Read the whole episode, part by part, in the background; returns { setting, rewrites } or null
   async function analyze(lines, source, title = '') {
-    const lang = base(source);
+    const lang = langBase(source);
     state.status = 'reading';
     state.progress = 0;
     // each reading keeps its own report and publishes it, so two readings can't clash
@@ -306,8 +328,7 @@ const NzsContext = (() => {
       const rejected = [];
       rep.rejected = rejected;
       const valid = validate([...best.values()], lines.join('\n'), people, rejected);
-      const realLines = lines.filter((l) => !l.startsWith('[Sound: '));
-      const rewrites = await review(base_, valid, realLines, setting, rep);
+      const rewrites = valid;
       Object.assign(rep, { setting, people: [...new Set(people)], accepted: rewrites });
       publish();
       state.status = 'ready';
@@ -325,63 +346,55 @@ const NzsContext = (() => {
     }
   }
 
-  // Second look: show each change as before/after lines and keep only the ones the model approves
-  const REVIEW =
-    'You check edits made to subtitle lines before they go to a machine translator. Each numbered change replaced a term ' +
-    'in some lines. Approve a change only if EVERY changed line is grammatical, natural English, means exactly the same as ' +
-    'the original in this story, and is clearly easier for a machine translator to get right. Reject changes that make a line ' +
-    'awkward, repeat words, change the meaning, or replace an ordinary term a translator already handles well.';
-  const REVIEW_SCHEMA = {
+  // Compare two back-translations of the same line: which keeps the original meaning better?
+  // (Checking meaning in English is something the small model does well; judging a translator is not.)
+  const JUDGE =
+    'You compare machine translations. For each item you get an original English subtitle line, and two versions of its ' +
+    'translation, each translated back into English: A (from the original line) and B (from a reworded line). ' +
+    'Decide which back-translation keeps the meaning of the ORIGINAL line, as said in this scene, better. ' +
+    'Answer "A", "B", or "same" if neither is clearly better.';
+  const JUDGE_SCHEMA = {
     type: 'object',
     properties: {
       verdicts: {
         type: 'array',
         items: {
           type: 'object',
-          properties: { id: { type: 'number' }, approve: { type: 'boolean' }, why: { type: 'string' } },
-          required: ['id', 'approve']
+          properties: { id: { type: 'number' }, better: { type: 'string', enum: ['A', 'B', 'same'] } },
+          required: ['id', 'better']
         }
       }
     },
     required: ['verdicts']
   };
 
-  async function review(base, rewrites, lines, setting, rep) {
-    if (!rewrites.length) return rewrites;
-    const items = rewrites.map((r, i) => {
-      const examples = [];
-      for (const l of lines) {
-        if (examples.length >= 3) break;
-        const after = apply(l, [r]);
-        if (after !== l) examples.push({ before: l.replace(/\n/g, ' '), after: after.replace(/\n/g, ' ') });
-      }
-      return { id: i + 1, r, examples };
-    });
-    const keep = new Set(items.map((x) => x.id));
-    for (let i = 0; i < items.length; i += 8) {
-      const batch = items.slice(i, i + 8);
-      const text =
-        (setting ? `Setting: ${setting}\n\n` : '') +
-        batch
-          .map((x) => `Change ${x.id}: "${x.r.term}" -> "${x.r.rewrite}"\n` + x.examples.map((e) => `  before: ${e.before}\n  after:  ${e.after}`).join('\n'))
-          .join('\n\n');
-      const session = base.clone ? await base.clone() : base;
-      try {
-        const out = JSON.parse(await session.prompt(text, { responseConstraint: REVIEW_SCHEMA }));
-        for (const v of out.verdicts || []) {
-          const x = batch.find((b) => b.id === Number(v.id));
-          if (x && v.approve === false) {
-            keep.delete(x.id);
-            rep.rejected.push({ term: x.r.term, kind: x.r.kind, rewrite: x.r.rewrite, reason: 'review: ' + String(v.why || 'not approved').slice(0, 120) });
-          }
+  // items: [{ id, original, backA, backB }] -> Map(id -> 'A' | 'B' | 'same')
+  async function judge(items, source, setting = '') {
+    const out = new Map();
+    let base;
+    try {
+      base = await self.LanguageModel.create({ ...opts(langBase(source)), initialPrompts: [{ role: 'system', content: JUDGE }] });
+      for (let i = 0; i < items.length; i += 10) {
+        const batch = items.slice(i, i + 10);
+        const text =
+          (setting ? `Setting: ${setting}\n\n` : '') +
+          batch.map((x) => `Item ${x.id}\noriginal: ${x.original}\nA: ${x.backA}\nB: ${x.backB}`).join('\n\n');
+        const session = base.clone ? await base.clone() : base;
+        try {
+          const r = JSON.parse(await session.prompt(text, { responseConstraint: JUDGE_SCHEMA }));
+          for (const v of r.verdicts || []) out.set(Number(v.id), v.better);
+        } catch (err) {
+          report.judgeError = String(err?.name || '') + ': ' + String(err?.message || err).slice(0, 200);
+        } finally {
+          if (session !== base) session.destroy?.();
         }
-      } catch (err) {
-        rep.reviewError = String(err?.name || '') + ': ' + String(err?.message || err).slice(0, 200); // keep the batch as is
-      } finally {
-        if (session !== base) session.destroy?.();
       }
+    } catch (err) {
+      report.judgeError = String(err?.name || '') + ': ' + String(err?.message || err).slice(0, 200);
+    } finally {
+      base?.destroy?.();
     }
-    return items.filter((x) => keep.has(x.id)).map((x) => x.r);
+    return out;
   }
 
   // Apply the rewrites to one subtitle line
@@ -409,6 +422,7 @@ const NzsContext = (() => {
     analyze,
     apply,
     validate,
+    judge,
     set onReady(fn) {
       onReady = fn;
     }

@@ -135,7 +135,7 @@
     "message": "已理解上下文 · 沒有需要校正的詞"
   },
   "ctxReading": {
-    "message": "正在讀取上下文…"
+    "message": "正在讀取上下文… {pct}%"
   },
   "ctxNeedsClick": {
     "message": "在影片頁面點一下即可下載用於理解劇情的本機 AI"
@@ -187,5 +187,8 @@
   },
   "copiedDiag": {
     "message": "已複製"
+  },
+  "ctxChecking": {
+    "message": "正在檢驗修改…"
   }
 }

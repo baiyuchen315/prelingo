@@ -135,7 +135,7 @@
     "message": "Contexte compris · rien à clarifier"
   },
   "ctxReading": {
-    "message": "Lecture du contexte…"
+    "message": "Lecture du contexte… {pct} %"
   },
   "ctxNeedsClick": {
     "message": "Cliquez une fois sur la page vidéo pour télécharger l’IA locale qui comprend l’histoire"
@@ -187,5 +187,8 @@
   },
   "copiedDiag": {
     "message": "Copié"
+  },
+  "ctxChecking": {
+    "message": "Vérification des modifications…"
   }
 }

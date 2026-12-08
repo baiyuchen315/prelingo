@@ -229,9 +229,10 @@ async function llmBatch(lines, s, brief) {
   return mapLimit(lines, 3, (l) => llmTranslate(l, [], s, brief));
 }
 
-async function translateBatch(lines, override, brief) {
+async function translateBatch(lines, override, brief, target) {
   const s = await getSettings();
   s.engine = effectiveEngine(s, override);
+  if (target) s.targetLang = target; // e.g. back-translation for checking
   const bk = s.engine === 'llm' ? briefKey(brief) : '';
   const keyOf = (t) => `${s.engine}|${s.targetLang}|${s.apiModel}|${bk}|${t}`;
 
@@ -269,7 +270,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return true;
   }
   if (msg?.type === 'nzs-translate-batch') {
-    translateBatch(msg.lines || [], msg.engine, msg.brief)
+    translateBatch(msg.lines || [], msg.engine, msg.brief, msg.target)
       .then((translations) => sendResponse({ ok: true, translations }))
       .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
     return true;

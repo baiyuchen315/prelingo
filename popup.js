@@ -176,7 +176,8 @@ async function showTabStatus() {
     } else {
       const m = {
         ready: [c.terms ? t('ctxReady', { n: c.terms }) : t('ctxReadyNone'), '#389e0d'],
-        reading: [t('ctxReading'), '#1677ff'],
+        reading: [t('ctxReading', { pct: c.progress || 0 }), '#1677ff'],
+        checking: [t('ctxChecking'), '#1677ff'],
         'needs-click': ['', ''],
         downloading: [t('ctxDownloading', { pct: c.progress || 0 }), '#1677ff'],
         unsupported: [t('ctxUnsupported'), '#8c8c8c'],

@@ -135,7 +135,7 @@
     "message": "文脈を理解 · 明確化する語はありません"
   },
   "ctxReading": {
-    "message": "文脈を読み込み中…"
+    "message": "文脈を読み込み中… {pct}%"
   },
   "ctxNeedsClick": {
     "message": "動画ページを一度クリックすると、ストーリー理解用のオンデバイス AI をダウンロードします"
@@ -187,5 +187,8 @@
   },
   "copiedDiag": {
     "message": "コピーしました"
+  },
+  "ctxChecking": {
+    "message": "書き換えを検証中…"
   }
 }

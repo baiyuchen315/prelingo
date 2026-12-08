@@ -265,6 +265,85 @@
     return items.map((x) => x.text);
   }
 
+  // 回译检验：换词的修改（术语、习惯说法）要让译文更贴近原意才保留。
+  // 原句和改后的句子都翻译过去再翻回来，让本地 AI 比较哪个回译更接近原意。
+  async function verifyRewrites(rewrites, lines, src, setting) {
+    const rep = NzsContext.report;
+    const safe = rewrites.filter((r) => r.kind === 'sense' || r.kind === 'product'); // 保留原词，风险小
+    const risky = rewrites.filter((r) => r.kind === 'jargon' || r.kind === 'phrase');
+    rep.verified = [];
+    if (!risky.length) return rewrites;
+    NzsContext.state.status = 'checking';
+    const reject = (r, why) => (rep.rejected = rep.rejected || []).push({ term: r.term, kind: r.kind, rewrite: r.rewrite, reason: why });
+    const back = await backTranslator(src);
+    if (!back) {
+      risky.forEach((r) => reject(r, 'not verified: no translator back to ' + src));
+      return finish(safe);
+    }
+    // 每处修改取最多 2 句例句
+    const items = [];
+    risky.forEach((r, ri) => {
+      for (const l of lines) {
+        if (items.filter((x) => x.ri === ri).length >= 2) break;
+        const after = NzsContext.apply(l, [r]);
+        if (after !== l) items.push({ id: items.length + 1, ri, original: l.replace(/\n/g, ' '), after: after.replace(/\n/g, ' ') });
+      }
+    });
+    try {
+      const fwd = await translateLines([...items.map((x) => x.original), ...items.map((x) => x.after)], src);
+      if (!fwd?.ok) throw new Error('forward translation failed');
+      const backs = await back(fwd.translations);
+      if (!backs) throw new Error('back translation failed');
+      items.forEach((x, i) => {
+        x.backA = backs[i];
+        x.backB = backs[i + items.length];
+      });
+      const verdicts = await NzsContext.judge(items, src, setting);
+      const kept = risky.filter((r, ri) => {
+        const mine = items.filter((x) => x.ri === ri);
+        const ok = mine.length && mine.every((x) => verdicts.get(x.id) === 'B');
+        for (const x of mine) rep.verified.push({ term: r.term, original: x.original, backA: x.backA, backB: x.backB, better: verdicts.get(x.id) || '?' });
+        if (!ok) reject(r, 'back-translation: no better than the original');
+        return ok;
+      });
+      return finish([...safe, ...kept]);
+    } catch (err) {
+      rep.verifyError = String(err?.message || err);
+      risky.forEach((r) => reject(r, 'not verified: ' + rep.verifyError));
+      return finish(safe);
+    }
+    function finish(list) {
+      rep.accepted = list;
+      NzsContext.state.status = 'ready';
+      NzsContext.state.terms = list.length;
+      return list;
+    }
+  }
+
+  // 把译文翻回原文语言：Google / AI 引擎用 Google；离线引擎只用本机已有的反向模型，没有就不检验（不偷偷联网）
+  async function backTranslator(src) {
+    if (settings.engine === 'local') {
+      const from = NzsLocal.norm(settings.targetLang);
+      const to = NzsLocal.norm(src);
+      try {
+        if (typeof Translator === 'undefined') return null;
+        if ((await Translator.availability({ sourceLanguage: from, targetLanguage: to })) !== 'available') return null;
+        const tr = await Translator.create({ sourceLanguage: from, targetLanguage: to });
+        return (lines) => NzsLocal.translateLines(tr, lines);
+      } catch {
+        return null;
+      }
+    }
+    return async (lines) => {
+      try {
+        const r = await chrome.runtime.sendMessage({ type: 'nzs-translate-batch', lines, engine: 'google', target: src });
+        return r?.ok ? r.translations : null;
+      } catch {
+        return null;
+      }
+    };
+  }
+
   // 返回 { rewrites, brief }；本地模型还在等点击/下载时返回 null
   async function understand(id, cues, src) {
     const key = id + '|' + (settings.engine === 'llm' ? settings.targetLang + '|' + settings.apiModel : '');
@@ -305,7 +384,7 @@
         return u;
       }
       const r = await NzsContext.analyze(texts, src, pageTitle());
-      if (r) u = { rewrites: r.rewrites };
+      if (r) u = { rewrites: await verifyRewrites(r.rewrites, cues.map((c) => c.text), src, r.setting) };
     }
     understood.set(key, u);
     if (u.rewrites) activeRewrites = u.rewrites;

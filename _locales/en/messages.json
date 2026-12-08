@@ -135,7 +135,7 @@
     "message": "Context understood · nothing to clarify"
   },
   "ctxReading": {
-    "message": "Reading the context…"
+    "message": "Reading the context… {pct}%"
   },
   "ctxNeedsClick": {
     "message": "Click the video page once to download the on-device AI for story understanding"
@@ -187,5 +187,8 @@
   },
   "copiedDiag": {
     "message": "Copied"
+  },
+  "ctxChecking": {
+    "message": "Checking the rewrites…"
   }
 }

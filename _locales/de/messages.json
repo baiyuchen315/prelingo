@@ -135,7 +135,7 @@
     "message": "Kontext verstanden · nichts zu präzisieren"
   },
   "ctxReading": {
-    "message": "Kontext wird gelesen…"
+    "message": "Kontext wird gelesen… {pct} %"
   },
   "ctxNeedsClick": {
     "message": "Einmal auf die Videoseite klicken, um die lokale KI fürs Handlungsverständnis herunterzuladen"
@@ -187,5 +187,8 @@
   },
   "copiedDiag": {
     "message": "Kopiert"
+  },
+  "ctxChecking": {
+    "message": "Änderungen werden geprüft…"
   }
 }

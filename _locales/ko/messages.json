@@ -135,7 +135,7 @@
     "message": "문맥 이해 완료 · 명확화할 단어 없음"
   },
   "ctxReading": {
-    "message": "문맥 읽는 중…"
+    "message": "문맥 읽는 중… {pct}%"
   },
   "ctxNeedsClick": {
     "message": "동영상 페이지를 한 번 클릭하면 줄거리 이해용 온디바이스 AI를 내려받습니다"
@@ -187,5 +187,8 @@
   },
   "copiedDiag": {
     "message": "복사됨"
+  },
+  "ctxChecking": {
+    "message": "수정 사항 확인 중…"
   }
 }
