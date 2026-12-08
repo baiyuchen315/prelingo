@@ -46,6 +46,80 @@
     if (looksLikeSubtitle(head) || isTimedTextUrl(url)) emit(decoder.decode(buf), url);
   }
 
+  // ---- Netflix: closed captions as scene clues ----
+  // The English [CC] track describes sounds ("[dishes clattering]") that tell what's happening
+  // on screen. Netflix sends its playback info encrypted and decodes it in the page with
+  // JSON.parse; we read the CC track's address there and download that one file in the
+  // background. It's only used to understand scenes, never shown.
+  const origFetch = window.fetch;
+  const CTX = 'nzs-context-file';
+  const ccPosted = [];
+  const ccDone = new Set();
+  const postCC = (m) => window.postMessage({ source: CTX, ...m }, '*');
+
+  function findTracks(o, depth = 0) {
+    if (!o || typeof o !== 'object' || depth > 4) return null;
+    if (Array.isArray(o.timedtexttracks)) return o;
+    for (const v of Object.values(o)) {
+      const r = findTracks(v, depth + 1);
+      if (r) return r;
+    }
+    return null;
+  }
+
+  function ccUrl(track) {
+    const dl = track.ttDownloadables || {};
+    const keys = Object.keys(dl).sort((a, b) => /dfxp|imsc|webvtt/.test(b) - /dfxp|imsc|webvtt/.test(a));
+    for (const k of keys) {
+      const d = dl[k] || {};
+      const u = d.urls?.[0]?.url || Object.values(d.downloadUrls || {})[0];
+      if (u) return u;
+    }
+    return '';
+  }
+
+  async function onManifest(data) {
+    const m = findTracks(data);
+    if (!m) return;
+    const movieId = String(m.movieId || m.viewableId || '');
+    const cc = m.timedtexttracks.filter(
+      (t) =>
+        t && !t.isNoneTrack && !t.isForcedNarrative &&
+        (t.rawTrackType === 'closedcaptions' || /\[CC\]|SDH/i.test(t.languageDescription || ''))
+    );
+    const track = cc.find((t) => /^en\b/i.test(t.language || '')) || cc[0];
+    const url = track && ccUrl(track);
+    if (!url || ccDone.has(movieId + url)) return;
+    ccDone.add(movieId + url);
+    postCC({ pending: true, movieId });
+    try {
+      const text = await origFetch(url).then((r) => r.text()); // not through our own fetch hook
+      if (!isSubtitle(text, url)) throw new Error('not a subtitle');
+      const msg = { movieId, lang: track.language || '', text, url };
+      ccPosted.push(msg);
+      if (ccPosted.length > 3) ccPosted.shift();
+      postCC(msg);
+    } catch {
+      postCC({ failed: true, movieId });
+    }
+  }
+
+  if (/(^|\.)netflix\.com$/.test(location.hostname)) {
+    const origParse = JSON.parse;
+    JSON.parse = function (text, reviver) {
+      const out = origParse.call(this, text, reviver);
+      try {
+        if (typeof text === 'string' && text.length > 200 && text.includes('"timedtexttracks"')) onManifest(out);
+      } catch {
+        /* never break the player */
+      }
+      return out;
+    };
+  }
+  window.addEventListener('message', (e) => {
+    if (e.source === window && e.data?.source === 'nzs-ready') ccPosted.forEach(postCC);
+  });
+
   // ---- XMLHttpRequest ----
   const origOpen = XMLHttpRequest.prototype.open;
   const origSend = XMLHttpRequest.prototype.send;
@@ -75,7 +149,6 @@
   };
 
   // ---- fetch ----
-  const origFetch = window.fetch;
 
   async function peek(res, url) {
     try {

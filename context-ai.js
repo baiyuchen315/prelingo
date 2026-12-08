@@ -32,7 +32,11 @@ const NzsContext = (() => {
   const SYSTEM =
     'You help a subtitle translator. You read the subtitles of a show or video, one part at a time. ' +
     'Machine translators translate one line at a time and take every word literally, so some lines get mistranslated. ' +
-    'Your job: (1) describe the setting in one short sentence; (2) list terms from THIS part of the subtitles, of four kinds. ' +
+    'Lines like "[Sound: dishes clattering]" are sound descriptions, not dialogue. Use them and the surrounding dialogue to work out ' +
+    'what is happening on screen in each scene (where people are, what they are doing: eating dinner, clearing the table, driving). ' +
+    'Your job: (1) describe the setting in one short sentence; (2) under "scenes", note in a few words what happens in each scene ' +
+    'of this part; (3) using those scenes, list terms from THIS part of the subtitles that a literal, line-by-line translation ' +
+    'would get wrong, of four kinds. ' +
     'Also list the names (first names, last names, nicknames) of the people in this part under "people". ' +
     'kind "sense": a common word whose meaning HERE differs from its most common meaning. The rewrite KEEPS the word and adds ' +
     'a few clarifying words: "cartel" -> "drug cartel", "cook" -> "cook meth". ' +
@@ -51,6 +55,7 @@ const NzsContext = (() => {
     properties: {
       setting: { type: 'string' },
       people: { type: 'array', items: { type: 'string' }, maxItems: 30 },
+      scenes: { type: 'array', items: { type: 'string' }, maxItems: 8 },
       terms: {
         type: 'array',
         maxItems: 15,
@@ -66,7 +71,7 @@ const NzsContext = (() => {
         }
       }
     },
-    required: ['setting', 'people', 'terms']
+    required: ['setting', 'people', 'scenes', 'terms']
   };
 
   function startDownload(lang) {

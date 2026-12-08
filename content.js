@@ -61,6 +61,22 @@
     if (e.source !== window || e.data?.source !== 'nzs-subtitle-file') return;
     onSubtitleFile(e.data.text, e.data.url);
   });
+
+  // Netflix 听障字幕（[CC]）：只用来理解场景，不显示
+  const sceneCC = new Map(); // movieId -> { pending } | { lang, cues }
+  window.addEventListener('message', (e) => {
+    const d = e.data;
+    if (e.source !== window || d?.source !== 'nzs-context-file') return;
+    if (d.pending) sceneCC.set(d.movieId, { pending: Date.now() });
+    else if (d.failed) sceneCC.delete(d.movieId);
+    else {
+      try {
+        sceneCC.set(d.movieId, { lang: d.lang, cues: P.parse(d.text, d.url) });
+      } catch {
+        sceneCC.delete(d.movieId);
+      }
+    }
+  });
   window.postMessage({ source: 'nzs-ready' }, '*'); // 让 page-hook 补发之前截到的文件
 
   function videoIdFromUrl(url) {
@@ -202,11 +218,40 @@
     return /^(netflix|youtube|prime video|disney\+|udemy|coursera|vimeo)?$/i.test(t) ? '' : t;
   }
 
+  // 把听障字幕里的声音描述按时间插进台词里："[Sound: dishes clattering]"
+  async function withSceneClues(cues, src) {
+    const plain = cues.map((c) => c.text);
+    const id = location.pathname.match(/\/watch\/(\d+)/)?.[1] || '';
+    let cc = sceneCC.get(id) || (sceneCC.size === 1 ? [...sceneCC.values()][0] : null);
+    // 正在下载：最多等 4 秒
+    for (let i = 0; cc?.pending && Date.now() - cc.pending < 4000 && i < 40; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      cc = sceneCC.get(id) || (sceneCC.size === 1 ? [...sceneCC.values()][0] : null);
+    }
+    if (!cc?.cues?.length) return plain;
+    const base = (x) => String(x || '').toLowerCase().split(/[-_]/)[0];
+    if (base(cc.lang) !== base(src)) return plain;
+    const items = cues.map((c) => ({ t: c.begin, text: c.text }));
+    let last = '';
+    for (const c of cc.cues) {
+      const sounds = [...c.text.matchAll(/\[([^\]\n]{2,60})\]|\(([^)\n]{2,60})\)/g)]
+        .map((m) => (m[1] || m[2]).trim())
+        .filter((x) => !/^[\p{Lu}\s.'-]+$/u.test(x) || x.split(/\s+/).length > 2); // skip speaker labels like [JIMMY]
+      for (const snd of sounds) {
+        if (snd.toLowerCase() === last) continue;
+        last = snd.toLowerCase();
+        items.push({ t: c.begin - 0.001, text: `[Sound: ${snd}]` });
+      }
+    }
+    items.sort((a, b) => a.t - b.t);
+    return items.map((x) => x.text);
+  }
+
   // 返回 { rewrites, brief }；本地模型还在等点击/下载时返回 null
   async function understand(id, cues, src) {
     const key = id + '|' + (settings.engine === 'llm' ? settings.targetLang + '|' + settings.apiModel : '');
     if (understood.has(key)) return understood.get(key);
-    const texts = cues.map((c) => c.text);
+    const texts = await withSceneClues(cues, src);
     let u = {};
 
     if (settings.engine === 'llm') {
