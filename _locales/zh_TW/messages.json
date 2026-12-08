@@ -175,5 +175,17 @@
   },
   "ctxNotice": {
     "message": "將在本機執行 AI 模型：需要至少 16 GB 記憶體，首次使用還需下載一次（約 22 GB 可用磁碟空間）。"
+  },
+  "retranslate": {
+    "message": "重新翻譯本集"
+  },
+  "retranslating": {
+    "message": "正在重新翻譯…"
+  },
+  "copyDiag": {
+    "message": "複製診斷資訊"
+  },
+  "copiedDiag": {
+    "message": "已複製"
   }
 }

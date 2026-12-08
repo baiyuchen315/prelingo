@@ -175,5 +175,17 @@
   },
   "ctxNotice": {
     "message": "Ejecuta un modelo de IA en este ordenador: necesita al menos 16 GB de RAM y unos 22 GB libres para una descarga única."
+  },
+  "retranslate": {
+    "message": "Volver a traducir este episodio"
+  },
+  "retranslating": {
+    "message": "Traduciendo de nuevo…"
+  },
+  "copyDiag": {
+    "message": "Copiar diagnóstico"
+  },
+  "copiedDiag": {
+    "message": "Copiado"
   }
 }

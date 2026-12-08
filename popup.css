@@ -77,3 +77,20 @@ button {
   line-height: 1.4;
   transition: opacity .6s;
 }
+
+#episodeTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+#retranslate {
+  padding: 6px 10px;
+  border: 1px solid #d0d0d0;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+#retranslate:disabled { color: #999; cursor: default; }
+#copyDiag { font-size: 11px; color: #8c8c8c; }

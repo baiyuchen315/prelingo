@@ -62,16 +62,23 @@
     onSubtitleFile(e.data.text, e.data.url);
   });
 
+  // 诊断信息（弹窗里“复制诊断信息”）
+  const diag = { tracks: {}, cc: 'no closed-caption track seen', refined: [] };
+
   // Netflix 听障字幕（[CC]）：只用来理解场景，不显示
   const sceneCC = new Map(); // movieId -> { pending } | { lang, cues }
   window.addEventListener('message', (e) => {
     const d = e.data;
     if (e.source !== window || d?.source !== 'nzs-context-file') return;
     if (d.pending) sceneCC.set(d.movieId, { pending: Date.now() });
-    else if (d.failed) sceneCC.delete(d.movieId);
+    else if (d.failed) {
+      sceneCC.delete(d.movieId);
+      diag.cc = 'closed-caption track found but download failed';
+    }
     else {
       try {
         sceneCC.set(d.movieId, { lang: d.lang, cues: P.parse(d.text, d.url) });
+        diag.cc = `closed captions loaded for ${d.movieId} (${d.lang})`;
       } catch {
         sceneCC.delete(d.movieId);
       }
@@ -228,9 +235,15 @@
       await new Promise((r) => setTimeout(r, 100));
       cc = sceneCC.get(id) || (sceneCC.size === 1 ? [...sceneCC.values()][0] : null);
     }
-    if (!cc?.cues?.length) return plain;
+    if (!cc?.cues?.length) {
+      diag.ccUsed = cc?.pending ? 'not used: still downloading after 4 s' : 'not used: none for this video';
+      return plain;
+    }
     const base = (x) => String(x || '').toLowerCase().split(/[-_]/)[0];
-    if (base(cc.lang) !== base(src)) return plain;
+    if (base(cc.lang) !== base(src)) {
+      diag.ccUsed = `not used: captions are ${cc.lang}, subtitles are ${src}`;
+      return plain;
+    }
     const items = cues.map((c) => ({ t: c.begin, text: c.text }));
     let last = '';
     for (const c of cc.cues) {
@@ -244,6 +257,7 @@
       }
     }
     items.sort((a, b) => a.t - b.t);
+    diag.ccUsed = `used: ${items.length - cues.length} sound descriptions merged`;
     return items.map((x) => x.text);
   }
 
@@ -332,6 +346,7 @@
         const tr = resp.translations[i];
         if (!tr) return;
         const n = P.normalize(l);
+        if (diag.refined.length < 40) diag.refined.push({ original: l, sentAs: NzsContext.apply(l, u.rewrites), translation: tr });
         refined.set(n, tr);
         pre.set(n, tr);
       });
@@ -378,6 +393,7 @@
     // 以前看过：直接用存下来的译文
     const stored = persist ? await loadStored(storeKey) : null;
     if (gen !== prefetchGen) return;
+    diag.tracks[id] = { cues: cues.length, lang: src, fromSavedTranslation: !!stored, storeKey };
     if (stored) {
       for (const [n, t] of Object.entries(stored)) pre.set(n, t);
       progress.done += lines.length;
@@ -446,6 +462,46 @@
   }
 
   // ---------- 弹窗查询进度 ----------
+  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (window !== window.top && !mainVideo()) return false;
+    if (msg?.type === 'nzs-diag') {
+      sendResponse({
+        version: chrome.runtime.getManifest().version,
+        page: location.hostname + location.pathname,
+        site: site.name,
+        engine: settings.engine,
+        targetLang: settings.targetLang,
+        contextAware: settings.contextAware,
+        sourceLang,
+        onDeviceModel: { hasApi: NzsContext.hasApi, ...NzsContext.state },
+        ...diag,
+        reading: NzsContext.report
+      });
+      return false;
+    }
+    if (msg?.type === 'nzs-retranslate') {
+      retranslate().then(() => sendResponse({ ok: true }));
+      return true;
+    }
+    return false;
+  });
+
+  // 重新翻译本集：删掉这一集存下的译文和理解结果，从头再来
+  async function retranslate() {
+    const keys = [...tracks.keys()].map((id) => STORE_PREFIX + P.hash(engineKey() + '|' + id));
+    try {
+      await chrome.storage.local.remove(keys);
+    } catch {
+      /* ignore */
+    }
+    for (const k of [...understood.keys()]) if (tracks.has(k.split('|')[0])) understood.delete(k);
+    activeRewrites = [];
+    activeBrief = null;
+    diag.refined = [];
+    lastText = '';
+    restartPrefetch();
+  }
+
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg?.type !== 'nzs-status') return false;
     if (window !== window.top && !mainVideo()) return false; // 没有视频的 iframe 不回答

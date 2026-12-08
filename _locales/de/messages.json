@@ -175,5 +175,17 @@
   },
   "ctxNotice": {
     "message": "Führt ein KI-Modell auf diesem Computer aus: mindestens 16 GB RAM und etwa 22 GB freier Speicher für einen einmaligen Download."
+  },
+  "retranslate": {
+    "message": "Diese Folge neu übersetzen"
+  },
+  "retranslating": {
+    "message": "Wird neu übersetzt…"
+  },
+  "copyDiag": {
+    "message": "Diagnose kopieren"
+  },
+  "copiedDiag": {
+    "message": "Kopiert"
   }
 }

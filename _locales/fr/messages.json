@@ -175,5 +175,17 @@
   },
   "ctxNotice": {
     "message": "Exécute un modèle d’IA sur cet ordinateur : au moins 16 Go de RAM, et environ 22 Go d’espace libre pour un téléchargement unique."
+  },
+  "retranslate": {
+    "message": "Retraduire cet épisode"
+  },
+  "retranslating": {
+    "message": "Retraduction…"
+  },
+  "copyDiag": {
+    "message": "Copier le diagnostic"
+  },
+  "copiedDiag": {
+    "message": "Copié"
   }
 }

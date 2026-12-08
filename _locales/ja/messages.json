@@ -175,5 +175,17 @@
   },
   "ctxNotice": {
     "message": "このパソコンで AI モデルを実行します：16 GB 以上のメモリと、初回ダウンロード用に約 22 GB の空き容量が必要です。"
+  },
+  "retranslate": {
+    "message": "このエピソードを再翻訳"
+  },
+  "retranslating": {
+    "message": "再翻訳中…"
+  },
+  "copyDiag": {
+    "message": "診断情報をコピー"
+  },
+  "copiedDiag": {
+    "message": "コピーしました"
   }
 }

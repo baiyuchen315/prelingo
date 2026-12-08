@@ -195,6 +195,7 @@ async function showTabStatus() {
     const btn = $('enableAi');
     if (!btn.disabled) btn.hidden = !needs;
     lastStatus = s;
+    $('episodeTools').hidden = !s.tracks;
 
     const el = $('prefetch');
     const site = s.site ? s.site + ' · ' : '';
@@ -215,6 +216,37 @@ async function showTabStatus() {
 init();
 showTabStatus();
 $('enableAi').addEventListener('click', enableAi);
+
+// Ask the video tab (any frame that answers) for something
+async function askTab(msg) {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab) return null;
+  try {
+    return await chrome.tabs.sendMessage(tab.id, msg);
+  } catch {
+    return null;
+  }
+}
+
+$('retranslate').addEventListener('click', async () => {
+  const b = $('retranslate');
+  b.disabled = true;
+  b.textContent = t('retranslating');
+  await askTab({ type: 'nzs-retranslate' });
+  setTimeout(() => {
+    b.disabled = false;
+    b.textContent = t('retranslate');
+  }, 1500);
+});
+
+$('copyDiag').addEventListener('click', async (e) => {
+  e.preventDefault();
+  const d = await askTab({ type: 'nzs-diag' });
+  await navigator.clipboard.writeText(JSON.stringify(d || { error: 'no answer from the video page' }, null, 2));
+  const a = $('copyDiag');
+  a.textContent = t('copiedDiag');
+  setTimeout(() => (a.textContent = t('copyDiag')), 1500);
+});
 
 // Shown once: the first time the popup opens with context-aware translation on
 // (it's on by default), or the first time the user turns it on

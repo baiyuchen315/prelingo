@@ -17,6 +17,7 @@ const NzsContext = (() => {
   const MIN_CONFIDENCE_JARGON = 0.8; // replacing words is a bigger change: be stricter
   const MIN_CONFIDENCE_PRODUCT = 0.85; // names: only when sure it isn't a person or place
 
+  const report = {}; // what the last reading found, for "Copy diagnostics"
   // status: idle | ready | needs-click | downloading | reading | unsupported | unsupported-lang | error
   const state = { status: hasApi ? 'idle' : 'unsupported', progress: 0, setting: '', terms: 0 };
   let onReady = () => {};
@@ -199,7 +200,8 @@ const NzsContext = (() => {
   }
 
   // Keep only safe, useful rewrites
-  function validate(terms, text, people = []) {
+  // Keep only safe, useful rewrites. Rejected ones (with the reason) go into `rejected` for diagnostics.
+  function validate(terms, text, people = [], rejected = []) {
     const names = new Set(people.flatMap((p) => String(p).toLowerCase().split(/\s+/)));
     const seen = new Set();
     const out = [];
@@ -207,23 +209,31 @@ const NzsContext = (() => {
       const term = String(t.term || '').trim();
       const rewrite = String(t.rewrite || '').trim();
       const key = term.toLowerCase();
-      if (!term || !rewrite || seen.has(key)) continue;
       const kind = ['jargon', 'phrase', 'product'].includes(t.kind) ? t.kind : 'sense';
-      const keepsWord = kind === 'sense' || kind === 'product';
-      const minConf = kind === 'sense' ? MIN_CONFIDENCE : kind === 'product' ? MIN_CONFIDENCE_PRODUCT : MIN_CONFIDENCE_JARGON;
-      if (!(Number(t.confidence) >= minConf)) continue;
-      if (term.length > (kind === 'phrase' ? 80 : 40)) continue;
-      if (rewrite.length > (kind === 'jargon' ? 60 : term.length + 40)) continue;
-      if (rewrite.toLowerCase() === key) continue; // nothing changed
-      if (keepsWord && !rewrite.toLowerCase().includes(key)) continue; // must keep the word / name
-      if (kind === 'phrase' && !/\s/.test(term)) continue; // a phrase, not a single word
-      if (kind === 'product' && rewrite.split(/\s+/).length - term.split(/\s+/).length > 3) continue;
-      const hits = text.match(termRegex(term)) || [];
-      if (!hits.length) continue; // must actually be in this episode
-      if (term.split(/\s+/).some((w) => names.has(w.toLowerCase()))) continue; // a person
-      if (/^\p{Lu}/u.test(term) && isVocative(term, text)) continue; // someone is addressed by it: a person
-      // a single capitalized word that's always capitalized looks like a name (products are the exception)
-      if (kind !== 'product' && !/\s/.test(term) && isLatin(term) && hits.every((h) => /^\p{Lu}/u.test(h)) && !/^\p{Lu}+$/u.test(term)) continue;
+      const why = (() => {
+        if (!term || !rewrite) return 'empty';
+        if (seen.has(key)) return 'duplicate';
+        const keepsWord = kind === 'sense' || kind === 'product';
+        const minConf = kind === 'sense' ? MIN_CONFIDENCE : kind === 'product' ? MIN_CONFIDENCE_PRODUCT : MIN_CONFIDENCE_JARGON;
+        if (!(Number(t.confidence) >= minConf)) return `confidence below ${minConf}`;
+        if (term.length > (kind === 'phrase' ? 80 : 40)) return 'term too long';
+        if (rewrite.length > (kind === 'jargon' ? 60 : term.length + 40)) return 'rewrite too long';
+        if (rewrite.toLowerCase() === key) return 'rewrite is the same';
+        if (keepsWord && !rewrite.toLowerCase().includes(key)) return 'rewrite drops the original word';
+        if (kind === 'phrase' && !/\s/.test(term)) return 'phrase is a single word';
+        if (kind === 'product' && rewrite.split(/\s+/).length - term.split(/\s+/).length > 3) return 'too many words added';
+        const hits = text.match(termRegex(term)) || [];
+        if (!hits.length) return 'not found in the subtitles';
+        if (term.split(/\s+/).some((w) => names.has(w.toLowerCase()))) return "a person's name";
+        if (/^\p{Lu}/u.test(term) && isVocative(term, text)) return 'used to address someone (a name)';
+        if (kind !== 'product' && !/\s/.test(term) && isLatin(term) && hits.every((h) => /^\p{Lu}/u.test(h)) && !/^\p{Lu}+$/u.test(term))
+          return 'looks like a name';
+        return '';
+      })();
+      if (why) {
+        rejected.push({ term, kind, rewrite, confidence: t.confidence, reason: why });
+        continue;
+      }
       seen.add(key);
       out.push({ term, rewrite, kind });
     }
@@ -235,6 +245,9 @@ const NzsContext = (() => {
     const lang = base(source);
     state.status = 'reading';
     state.progress = 0;
+    for (const k of Object.keys(report)) delete report[k];
+    report.lines = lines.length;
+    report.soundLines = lines.filter((l) => l.startsWith('[Sound: ')).length;
     let base_;
     try {
       base_ = await self.LanguageModel.create({
@@ -242,6 +255,9 @@ const NzsContext = (() => {
         initialPrompts: [{ role: 'system', content: SYSTEM }]
       });
       const chunks = parts(lines);
+      report.parts = chunks.length;
+      report.failedParts = [];
+      report.scenes = [];
       const best = new Map(); // term -> highest-confidence entry
       let setting = '';
       const people = [];
@@ -253,27 +269,42 @@ const NzsContext = (() => {
             (title ? `Title: ${title}\n` : '') +
             (setting ? `Setting: ${setting}\n` : '') +
             `Part ${i + 1} of ${chunks.length}. Subtitles:\n${chunks[i]}`;
-          const data = JSON.parse(await session.prompt(prompt, { responseConstraint: SCHEMA }));
+          let data;
+          try {
+            data = JSON.parse(await session.prompt(prompt, { responseConstraint: SCHEMA }));
+          } catch (err) {
+            // format constraint not accepted, or output cut off: ask again for plain JSON
+            report.failedParts.push({ part: i + 1, retried: true, error: String(err?.name || '') + ': ' + String(err?.message || err).slice(0, 200) });
+            const raw = await (base_.clone ? await base_.clone() : base_).prompt(
+              prompt + '\n\nReply with only a JSON object with the keys setting, people, scenes and terms ' +
+                '(each term: term, kind, rewrite, confidence). No other text.'
+            );
+            data = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+          }
           if (!setting) setting = String(data.setting || '').slice(0, 160);
+          report.scenes.push(...(data.scenes || []).map((x) => `${i + 1}: ${x}`));
           people.push(...(data.people || []));
           for (const t of data.terms || []) {
             const k = String(t.term || '').trim().toLowerCase();
             if (k && !(Number(best.get(k)?.confidence) >= Number(t.confidence))) best.set(k, t);
           }
-        } catch {
-          /* one unreadable part shouldn't lose the rest */
+        } catch (err) {
+          report.failedParts.push({ part: i + 1, error: String(err?.name || '') + ': ' + String(err?.message || err).slice(0, 200) });
         } finally {
           if (session !== base_) session.destroy?.();
         }
         state.progress = Math.round(((i + 1) / chunks.length) * 100);
       }
-      const rewrites = validate([...best.values()], lines.join('\n'), people);
+      const rejected = [];
+      const rewrites = validate([...best.values()], lines.join('\n'), people, rejected);
+      Object.assign(report, { setting, people: [...new Set(people)], accepted: rewrites, rejected });
       state.status = 'ready';
       state.setting = setting;
       state.terms = rewrites.length;
       return { setting, rewrites };
-    } catch {
+    } catch (err) {
       state.status = 'error';
+      report.error = String(err?.name || '') + ': ' + String(err?.message || err).slice(0, 200);
       return null;
     } finally {
       base_?.destroy?.();
@@ -296,6 +327,7 @@ const NzsContext = (() => {
   return {
     hasApi,
     state,
+    report,
     ensure,
     analyze,
     apply,

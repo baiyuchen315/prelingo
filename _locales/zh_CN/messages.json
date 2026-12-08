@@ -175,5 +175,17 @@
   },
   "ctxNotice": {
     "message": "将在本机运行 AI 模型：需要至少 16 GB 内存，首次使用还需下载一次（约 22 GB 空闲磁盘）。"
+  },
+  "retranslate": {
+    "message": "重新翻译本集"
+  },
+  "retranslating": {
+    "message": "正在重新翻译…"
+  },
+  "copyDiag": {
+    "message": "复制诊断信息"
+  },
+  "copiedDiag": {
+    "message": "已复制"
   }
 }
