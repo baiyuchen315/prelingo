@@ -13,9 +13,10 @@ const NzsContext = (() => {
   const LANGS = new Set(['en', 'ja', 'es', 'de', 'fr']);
   const PART_CHARS = 3500; // read the episode in parts of this size
   const MAX_PARTS = 16; // ~56k characters: more than a feature film
-  const MIN_CONFIDENCE = 0.7;
+  const MIN_CONFIDENCE = 0.8;
+  const MAX_REWRITES = 10; // per episode
   const MIN_CONFIDENCE_JARGON = 0.8; // replacing words is a bigger change: be stricter
-  const MIN_CONFIDENCE_PRODUCT = 0.75; // keeps the name, so low risk; people and places are filtered separately
+  const MIN_CONFIDENCE_PRODUCT = 0.8; // keeps the name, so low risk; people and places are filtered separately
 
   const report = {}; // what the last reading found, for "Copy diagnostics"
   // status: idle | ready | needs-click | downloading | reading | unsupported | unsupported-lang | error
@@ -37,24 +38,17 @@ const NzsContext = (() => {
     'what is happening on screen in each scene (where people are, what they are doing: eating dinner, clearing the table, driving). ' +
     'Your job: (1) describe the setting in one short sentence; (2) under "scenes", note in a few words what happens in each scene ' +
     'of this part; (3) using those scenes, list terms from THIS part of the subtitles that a literal, line-by-line translation ' +
-    'would get wrong, of four kinds. ' +
+    'would get wrong, of two kinds. ' +
     'Also list the names (first names, last names, nicknames) of the people in this part under "people". ' +
-    'kind "sense": a common word whose meaning HERE differs from its most common meaning. The rewrite KEEPS the word and adds ' +
-    'a few clarifying words: "cartel" -> "drug cartel", "cook" -> "cook meth". ' +
-    'kind "jargon": a rare specialist term (legal, medical, police, finance, technical, military, slang) that a general translator ' +
-    'would likely get WRONG. The rewrite is a short plain phrase with the same meaning: "divertee" -> "defendant in the diversion program". ' +
-    'Do NOT list common terms that translators already handle well, such as "jail time", "misdemeanor", "felony", "plea", ' +
-    '"statute of limitations", "fine", "Your Honor". ' +
-    'kind "phrase": an idiom or everyday expression in one line that a literal translation would get wrong. Copy the phrase EXACTLY ' +
-    'as it appears in the line, and rewrite it in plain words: "the least I can do is the dishes" -> "the least I can do is wash the dishes", ' +
-    '"break a leg" -> "good luck". ' +
-    'kind "product": the name of a drink, food, dish, product, brand or company that viewers may not recognize. The rewrite KEEPS ' +
-    'the name and adds what it is in 1-3 words: "Calvados" -> "Calvados apple brandy", "Cinnabon" -> "Cinnabon bakery". ' +
-    'Rules for every rewrite: prefer keeping the original word and adding a clarifier ("mule" -> "drug mule") over replacing it; ' +
-    'the rewrite must drop into the sentence in place of the term and leave it grammatical (same part of speech, no repeated words); ' +
-    'write it in lowercase unless it starts with a name. ' +
+    'kind "sense": a common word whose meaning HERE differs from its most common dictionary meaning, so a translator would ' +
+    'pick the wrong sense. The rewrite KEEPS the word and adds 1-3 clarifying words in front of or after it: ' +
+    '"cartel" -> "drug cartel", "cook" -> "cook meth", "mule" -> "drug mule". ' +
+    'kind "product": the name of a drink, food, product, brand or company that viewers may not recognize. The rewrite KEEPS ' +
+    'the name and adds what it is in 1-3 words: "Calvados" -> "Calvados apple brandy", "Stop & Shop" -> "Stop & Shop supermarket". ' +
+    'Do NOT reword, paraphrase or explain anything else: translators already handle ordinary words, idioms, legal and technical ' +
+    'terms well enough, and rewording them makes translations worse. When in doubt, leave it out. ' +
     'Never list people\'s names or place names. Never list anything already clear. Only list terms you are confident about, ' +
-    'with a confidence from 0 to 1. At most 10 terms. Keep every note short.';
+    'with a confidence from 0 to 1. At most 5 terms. Keep every note short.';
 
   const SCHEMA = {
     type: 'object',
@@ -64,12 +58,12 @@ const NzsContext = (() => {
       scenes: { type: 'array', items: { type: 'string' }, maxItems: 4 },
       terms: {
         type: 'array',
-        maxItems: 10,
+        maxItems: 5,
         items: {
           type: 'object',
           properties: {
             term: { type: 'string' },
-            kind: { type: 'string', enum: ['sense', 'jargon', 'phrase', 'product'] },
+            kind: { type: 'string', enum: ['sense', 'product'] },
             rewrite: { type: 'string' },
             confidence: { type: 'number' }
           },
@@ -234,9 +228,11 @@ const NzsContext = (() => {
       const term = String(t.term || '').trim();
       const rewrite = String(t.rewrite || '').trim();
       const key = term.toLowerCase();
-      const kind = ['jargon', 'phrase', 'product'].includes(t.kind) ? t.kind : 'sense';
+      const kind = t.kind === 'product' ? 'product' : t.kind === 'sense' || !t.kind ? 'sense' : t.kind;
       const why = (() => {
         if (!term || !rewrite) return 'empty';
+        if (kind !== 'sense' && kind !== 'product') return 'rewording is turned off (only keep-the-word clarifications are used)';
+        if (rewrite.split(/\s+/).length - term.split(/\s+/).length > 3) return 'too many words added';
         if (seen.has(key)) return 'duplicate';
         const keepsWord = kind === 'sense' || kind === 'product';
         const minConf = kind === 'sense' ? MIN_CONFIDENCE : kind === 'product' ? MIN_CONFIDENCE_PRODUCT : MIN_CONFIDENCE_JARGON;
@@ -262,9 +258,12 @@ const NzsContext = (() => {
         continue;
       }
       seen.add(key);
-      out.push({ term, rewrite, kind });
+      out.push({ term, rewrite, kind, confidence: Number(t.confidence) });
     }
-    return out.sort((a, b) => b.term.length - a.term.length);
+    // at most 10 per episode, most confident first
+    const ranked = out.slice().sort((a, b) => (b.confidence || 0) - (a.confidence || 0));
+    for (const x of ranked.slice(MAX_REWRITES)) rejected.push({ term: x.term, kind: x.kind, rewrite: x.rewrite, reason: 'over the per-episode limit' });
+    return ranked.slice(0, MAX_REWRITES).sort((a, b) => b.term.length - a.term.length);
   }
 
   // Read the whole episode, part by part, in the background; returns { setting, rewrites } or null

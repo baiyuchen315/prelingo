@@ -242,8 +242,21 @@ $('retranslate').addEventListener('click', async () => {
 
 $('copyDiag').addEventListener('click', async (e) => {
   e.preventDefault();
-  const d = await askTab({ type: 'nzs-diag' });
-  await navigator.clipboard.writeText(JSON.stringify(d || { error: 'no answer from the video page' }, null, 2));
+  let d = await askTab({ type: 'nzs-diag' });
+  if (!d) {
+    await new Promise((r) => setTimeout(r, 500));
+    d = await askTab({ type: 'nzs-diag' });
+  }
+  if (!d) {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    d = {
+      error: 'no answer from the video page',
+      hint: 'refresh the video page (needed after the extension is updated or reloaded)',
+      version: chrome.runtime.getManifest().version,
+      page: tab?.url ? new URL(tab.url).hostname : ''
+    };
+  }
+  await navigator.clipboard.writeText(JSON.stringify(d, null, 2));
   const a = $('copyDiag');
   a.textContent = t('copiedDiag');
   setTimeout(() => (a.textContent = t('copyDiag')), 1500);

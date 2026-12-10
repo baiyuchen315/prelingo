@@ -561,7 +561,8 @@
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (window !== window.top && !mainVideo()) return false;
     if (msg?.type === 'nzs-diag') {
-      sendResponse({
+      try {
+        sendResponse(JSON.parse(JSON.stringify({
         version: chrome.runtime.getManifest().version,
         page: location.hostname + location.pathname,
         site: site.name,
@@ -572,7 +573,10 @@
         onDeviceModel: { hasApi: NzsContext.hasApi, ...NzsContext.state },
         ...diag,
         reading: NzsContext.report
-      });
+        })));
+      } catch (err) {
+        sendResponse({ error: 'diagnostics failed: ' + String(err?.message || err), version: chrome.runtime.getManifest().version });
+      }
       return false;
     }
     if (msg?.type === 'nzs-retranslate') {
