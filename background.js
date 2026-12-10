@@ -42,7 +42,17 @@ async function googleTranslate(text, tl) {
 
 // AI 引擎：任意 OpenAI 兼容的 /chat/completions 接口（OpenAI、OpenRouter、DeepSeek、Ollama、LM Studio 等）
 // What the AI requests have been running into, for "Copy diagnostics"
-const aiStats = { requests: 0, ok: 0, rateLimited: 0, serverErrors: 0, networkErrors: 0, lastStatus: null, lastWaitSec: 0, spacingSec: 0 };
+const aiStats = { requests: 0, ok: 0, rateLimited: 0, serverErrors: 0, networkErrors: 0, statuses: {}, lastStatus: null, lastErrorBody: '', lastWaitSec: 0, spacingSec: 0 };
+// Chrome stops the background when idle; keep the stats for this browser session
+const statsReady = chrome.storage.session
+  .get('aiStats')
+  .then((r) => r.aiStats && Object.assign(aiStats, r.aiStats))
+  .catch(() => {});
+let statsTimer = 0;
+function saveStats() {
+  clearTimeout(statsTimer);
+  statsTimer = setTimeout(() => chrome.storage.session.set({ aiStats }).catch(() => {}), 300);
+}
 
 // Pace requests to services with per-minute limits (Gemini's free tier): start with a request every
 // few seconds, double the spacing after each "too many requests", and ease off again on success.
@@ -64,8 +74,10 @@ async function llmFetch(url, init) {
   const keepAlive = setInterval(() => chrome.runtime.getPlatformInfo(() => {}), 20000);
   try {
     for (let attempt = 0; ; attempt++) {
+      await statsReady;
       await pace(url);
       aiStats.requests++;
+      saveStats();
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 90000);
       let res;
@@ -73,6 +85,7 @@ async function llmFetch(url, init) {
         res = await fetch(url, { ...init, signal: ctrl.signal });
       } catch (err) {
         aiStats.networkErrors++;
+        saveStats();
         aiStats.lastStatus = ctrl.signal.aborted ? 'timeout' : 'network: ' + String(err?.message || err);
         if (attempt >= 4) throw new Error(t('errNetwork', { detail: ctrl.signal.aborted ? 'timeout' : String(err?.message || err) }));
         await new Promise((r) => setTimeout(r, [2000, 5000, 10000, 20000][attempt]));
@@ -81,8 +94,18 @@ async function llmFetch(url, init) {
         clearTimeout(timer);
       }
       aiStats.lastStatus = res.status;
+      aiStats.statuses[res.status] = (aiStats.statuses[res.status] || 0) + 1;
+      if (!res.ok) {
+        try {
+          aiStats.lastErrorBody = (await res.clone().text()).replace(/\s+/g, ' ').slice(0, 300);
+        } catch {
+          /* ignore */
+        }
+      }
+      saveStats();
       if (res.ok) {
         aiStats.ok++;
+        saveStats();
         if (spacing > 4000) spacing = Math.max(4000, spacing * 0.8);
         return res;
       }
@@ -95,6 +118,7 @@ async function llmFetch(url, init) {
       const after = Number(res.headers.get('retry-after'));
       const wait = after > 0 ? Math.min(after, 60) * 1000 : [2000, 5000, 10000, 20000][attempt];
       aiStats.lastWaitSec = Math.round(wait / 1000);
+      saveStats();
       await new Promise((r) => setTimeout(r, wait));
     }
   } finally {
@@ -324,8 +348,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return true; // 异步返回
   }
   if (msg?.type === 'nzs-ai-stats') {
-    sendResponse({ ...aiStats });
-    return false;
+    statsReady.then(() => sendResponse({ ...aiStats }));
+    return true;
   }
   if (msg?.type === 'nzs-brief') {
     getSettings()

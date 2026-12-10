@@ -126,7 +126,7 @@
   function restartPrefetch() {
     prefetchGen++;
     pre.clear();
-    progress.total = progress.done = progress.failed = 0;
+    progress.total = progress.done = progress.failed = progress.stopgap = 0;
     for (const [id, cues] of tracks) prefetchTrack(id, cues, prefetchGen);
   }
 
@@ -539,6 +539,18 @@
           failed += chunk.length;
           retryLater.push(chunk);
           diag.lastError = { message: String(resp?.error || 'translation request failed').slice(0, 300), at: new Date().toISOString() };
+          // AI 暂时不可用：先用 Google 顶上（本机模型除外，不把字幕发到网上），之后再用 AI 补翻
+          if (ai && !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/.test(settings.apiBaseUrl)) {
+            try {
+              const g = await chrome.runtime.sendMessage({ type: 'nzs-translate-batch', lines: chunk, engine: 'google' });
+              if (g?.ok) {
+                chunk.forEach((text, i) => g.translations[i] && pre.set(P.normalize(text), g.translations[i]));
+                progress.stopgap = (progress.stopgap || 0) + chunk.length;
+              }
+            } catch {
+              /* ignore */
+            }
+          }
         }
         schedule(); // 当前这句可能刚好翻好了
       }
@@ -562,6 +574,7 @@
         progress.failed -= chunk.length;
         progress.done += chunk.length;
         failed -= chunk.length;
+        if (progress.stopgap) progress.stopgap = Math.max(0, progress.stopgap - chunk.length);
         schedule();
       }
     }
