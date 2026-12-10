@@ -41,27 +41,61 @@ async function googleTranslate(text, tl) {
 }
 
 // AI 引擎：任意 OpenAI 兼容的 /chat/completions 接口（OpenAI、OpenRouter、DeepSeek、Ollama、LM Studio 等）
-// Free tiers (e.g. Gemini) limit requests per minute, and long requests sometimes drop.
-// Retry on 429/503, network errors and timeouts; keep the service worker awake while waiting.
+// What the AI requests have been running into, for "Copy diagnostics"
+const aiStats = { requests: 0, ok: 0, rateLimited: 0, serverErrors: 0, networkErrors: 0, lastStatus: null, lastWaitSec: 0, spacingSec: 0 };
+
+// Pace requests to services with per-minute limits (Gemini's free tier): start with a request every
+// few seconds, double the spacing after each "too many requests", and ease off again on success.
+let nextSlot = 0;
+let spacing = 0;
+async function pace(url) {
+  if (!/generativelanguage\.googleapis\.com/.test(url)) return;
+  if (!spacing) spacing = 4000;
+  const now = Date.now();
+  const wait = Math.max(0, nextSlot - now);
+  nextSlot = Math.max(now, nextSlot) + spacing;
+  aiStats.spacingSec = spacing / 1000;
+  if (wait) await new Promise((r) => setTimeout(r, wait));
+}
+
+// Long requests sometimes drop: retry on 429/5xx, network errors and timeouts;
+// keep the service worker awake while waiting.
 async function llmFetch(url, init) {
   const keepAlive = setInterval(() => chrome.runtime.getPlatformInfo(() => {}), 20000);
   try {
     for (let attempt = 0; ; attempt++) {
+      await pace(url);
+      aiStats.requests++;
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 90000);
       let res;
       try {
         res = await fetch(url, { ...init, signal: ctrl.signal });
       } catch (err) {
+        aiStats.networkErrors++;
+        aiStats.lastStatus = ctrl.signal.aborted ? 'timeout' : 'network: ' + String(err?.message || err);
         if (attempt >= 4) throw new Error(t('errNetwork', { detail: ctrl.signal.aborted ? 'timeout' : String(err?.message || err) }));
         await new Promise((r) => setTimeout(r, [2000, 5000, 10000, 20000][attempt]));
         continue;
       } finally {
         clearTimeout(timer);
       }
-      if ((res.status !== 429 && res.status !== 503 && res.status !== 500) || attempt >= 4) return res;
+      aiStats.lastStatus = res.status;
+      if (res.ok) {
+        aiStats.ok++;
+        if (spacing > 4000) spacing = Math.max(4000, spacing * 0.8);
+        return res;
+      }
+      const retryable = res.status === 429 || res.status >= 500;
+      if (!retryable || attempt >= 4) return res;
+      if (res.status === 429) {
+        aiStats.rateLimited++;
+        spacing = Math.min(30000, (spacing || 4000) * 2);
+      } else aiStats.serverErrors++;
       const after = Number(res.headers.get('retry-after'));
-      await new Promise((r) => setTimeout(r, after > 0 ? Math.min(after, 60) * 1000 : [2000, 5000, 10000, 20000][attempt]));
+      const wait = after > 0 ? Math.min(after, 60) * 1000 : [2000, 5000, 10000, 20000][attempt];
+      aiStats.lastWaitSec = Math.round(wait / 1000);
+      await new Promise((r) => setTimeout(r, wait));
     }
   } finally {
     clearInterval(keepAlive);
@@ -288,6 +322,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       .then((translation) => sendResponse({ ok: true, translation }))
       .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
     return true; // 异步返回
+  }
+  if (msg?.type === 'nzs-ai-stats') {
+    sendResponse({ ...aiStats });
+    return false;
   }
   if (msg?.type === 'nzs-brief') {
     getSettings()

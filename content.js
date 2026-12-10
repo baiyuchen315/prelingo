@@ -587,8 +587,20 @@
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (window !== window.top && !mainVideo()) return false;
     if (msg?.type === 'nzs-diag') {
-      try {
-        sendResponse(JSON.parse(JSON.stringify({
+      buildDiag().then(sendResponse);
+      return true;
+    }
+    if (msg?.type === 'nzs-retranslate') {
+      retranslate().then(() => sendResponse({ ok: true }));
+      return true;
+    }
+    return false;
+  });
+
+  // 诊断：加上后台 AI 请求的统计
+  function diagNow() {
+    try {
+      return JSON.parse(JSON.stringify({
         version: chrome.runtime.getManifest().version,
         page: location.hostname + location.pathname,
         site: site.name,
@@ -608,18 +620,23 @@
             }
           : undefined,
         reading: NzsContext.report
-        })));
-      } catch (err) {
-        sendResponse({ error: 'diagnostics failed: ' + String(err?.message || err), version: chrome.runtime.getManifest().version });
+        }));
+    } catch (err) {
+      return { error: 'diagnostics failed: ' + String(err?.message || err), version: chrome.runtime.getManifest().version };
+    }
+  }
+
+  async function buildDiag() {
+    const d = diagNow();
+    if (settings.engine === 'llm') {
+      try {
+        d.ai = { ...(d.ai || {}), requests: await chrome.runtime.sendMessage({ type: 'nzs-ai-stats' }) };
+      } catch {
+        /* background asleep: no stats */
       }
-      return false;
     }
-    if (msg?.type === 'nzs-retranslate') {
-      retranslate().then(() => sendResponse({ ok: true }));
-      return true;
-    }
-    return false;
-  });
+    return d;
+  }
 
   // 重新翻译本集：删掉这一集存下的译文和理解结果，从头再来
   async function retranslate() {
