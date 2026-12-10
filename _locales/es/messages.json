@@ -190,5 +190,8 @@
   },
   "ctxChecking": {
     "message": "Comprobando los cambios…"
+  },
+  "sameLang": {
+    "message": "Los subtítulos ya están en el idioma de destino. Elige otro idioma arriba."
   }
 }

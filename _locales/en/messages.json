@@ -190,5 +190,8 @@
   },
   "ctxChecking": {
     "message": "Checking the rewrites…"
+  },
+  "sameLang": {
+    "message": "These subtitles are already in the language you translate into. Pick another language above."
   }
 }

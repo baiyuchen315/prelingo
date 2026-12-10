@@ -190,5 +190,8 @@
   },
   "ctxChecking": {
     "message": "正在檢驗修改…"
+  },
+  "sameLang": {
+    "message": "字幕已經是你選的目標語言了，請在上面換一種語言。"
   }
 }

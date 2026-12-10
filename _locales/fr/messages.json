@@ -190,5 +190,8 @@
   },
   "ctxChecking": {
     "message": "Vérification des modifications…"
+  },
+  "sameLang": {
+    "message": "Les sous-titres sont déjà dans la langue cible. Choisissez une autre langue ci-dessus."
   }
 }

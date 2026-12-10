@@ -190,5 +190,8 @@
   },
   "ctxChecking": {
     "message": "Änderungen werden geprüft…"
+  },
+  "sameLang": {
+    "message": "Die Untertitel sind bereits in der Zielsprache. Wähle oben eine andere Sprache."
   }
 }

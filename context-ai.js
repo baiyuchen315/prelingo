@@ -4,9 +4,10 @@
 // dictionary sense ("cartel" -> the economics term). Before translating, we let the
 // on-device model read the episode once and list words that mean something else in
 // this story, each with a clearer rewrite that keeps the original word
-// ("cartel" -> "drug cartel"). The rewrites are applied to the source lines before
-// they go to the translator. Specialist jargon ("divertee") is replaced by a plain
-// phrase with the same meaning ("defendant in the diversion program"). The model only works in en/ja/es/de/fr, which is fine:
+// ("cartel" -> "drug cartel"), and proper names viewers may not know get what they are
+// ("Calvados" -> "Calvados apple brandy"). Nothing else is reworded: in real episodes
+// rewording made translations worse. The rewrites are applied to the source lines
+// before they go to the translator. The model only works in en/ja/es/de/fr, which is fine:
 // it never writes the translation, only clarifies the original.
 const NzsContext = (() => {
   const hasApi = typeof self.LanguageModel !== 'undefined';
@@ -34,17 +35,18 @@ const NzsContext = (() => {
   const SYSTEM =
     'You help a subtitle translator. You read the subtitles of a show or video, one part at a time. ' +
     'Machine translators translate one line at a time and take every word literally, so some lines get mistranslated. ' +
-    'Lines like "[Sound: dishes clattering]" are sound descriptions, not dialogue. Use them and the surrounding dialogue to work out ' +
-    'what is happening on screen in each scene (where people are, what they are doing: eating dinner, clearing the table, driving). ' +
+    'Lines starting with "[Sound:" are sound descriptions, not dialogue. Use them and the surrounding dialogue to work out ' +
+    'what is happening on screen in each scene. ' +
     'Your job: (1) describe the setting in one short sentence; (2) under "scenes", note in a few words what happens in each scene ' +
     'of this part; (3) using those scenes, list terms from THIS part of the subtitles that a literal, line-by-line translation ' +
     'would get wrong, of two kinds. ' +
     'Also list the names (first names, last names, nicknames) of the people in this part under "people". ' +
-    'kind "sense": a common word whose meaning HERE differs from its most common dictionary meaning, so a translator would ' +
-    'pick the wrong sense. The rewrite KEEPS the word and adds 1-3 clarifying words in front of or after it: ' +
-    '"cartel" -> "drug cartel", "cook" -> "cook meth", "mule" -> "drug mule". ' +
-    'kind "product": the name of a drink, food, product, brand or company that viewers may not recognize. The rewrite KEEPS ' +
-    'the name and adds what it is in 1-3 words: "Calvados" -> "Calvados apple brandy", "Stop & Shop" -> "Stop & Shop supermarket". ' +
+    'kind "sense": an ordinary word whose meaning HERE differs from its most common dictionary meaning, so a translator ' +
+    'would pick the wrong sense. The rewrite keeps the word and adds 1-3 words that pin down the meaning used in THIS story ' +
+    '(format: "<word>" -> "<clarifying words> <word>"). ' +
+    'kind "product": a proper name (written with a capital letter) of a drink, food, product, shop, brand or company that viewers ' +
+    'may not recognize. The rewrite keeps the name and adds what it is in 1-3 words (format: "<Name>" -> "<Name> <what it is>"). ' +
+    'Common nouns are never "product". Base every term on these subtitles only; never reuse terms from these instructions. ' +
     'Do NOT reword, paraphrase or explain anything else: translators already handle ordinary words, idioms, legal and technical ' +
     'terms well enough, and rewording them makes translations worse. When in doubt, leave it out. ' +
     'Never list people\'s names or place names. Never list anything already clear. Only list terms you are confident about, ' +
@@ -243,6 +245,7 @@ const NzsContext = (() => {
         if (keepsWord && !rewrite.toLowerCase().includes(key)) return 'rewrite drops the original word';
         if (kind === 'phrase' && !/\s/.test(term)) return 'phrase is a single word';
         if (kind === 'product' && rewrite.split(/\s+/).length - term.split(/\s+/).length > 3) return 'too many words added';
+        if (kind === 'product' && !/^[\p{Lu}\p{N}]/u.test(term) && !/[&\p{Lu}]/u.test(term.slice(1))) return 'product names must be proper names';
         const hits = text.match(termRegex(term)) || [];
         if (!hits.length) return 'not found in the subtitles';
         const broken = breaksGrammar({ term, rewrite }, text);

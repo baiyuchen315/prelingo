@@ -200,7 +200,9 @@ async function showTabStatus() {
 
     const el = $('prefetch');
     const site = s.site ? s.site + ' · ' : '';
-    if (!s.tracks) {
+    if (s.sameLang) {
+      showLine(el, t('sameLang'), '#d46b08');
+    } else if (!s.tracks) {
       showLine(el, t('perLine', { site }), '#8c8c8c');
     } else if (s.failed) {
       showLine(el, t('prefetchFailed', { site, done: s.done, total: s.total, failed: s.failed }), '#d46b08');

@@ -471,6 +471,7 @@
 
   async function prefetchTrack(id, cues, gen) {
     const src = trackLang.get(id) || sourceLang;
+    if (sameLang(src)) return;
     const storeKey = STORE_PREFIX + P.hash(engineKey() + '|' + id);
     const persist = cues.length >= STORE_MIN_CUES;
 
@@ -613,6 +614,7 @@
       local: { ...NzsLocal.state, hasApi: NzsLocal.hasApi },
       contextAware: settings.contextAware,
       source: sourceLang,
+      sameLang: sameLang(),
       context: settings.engine === 'llm' ? { mode: 'llm', ...briefState } : { mode: 'local', ...NzsContext.state }
     });
     return false;
@@ -833,10 +835,13 @@
     render(resp.translation, current.rect || rect);
   }
 
+  // 字幕已经是目标语言：不用翻
+  const sameLang = (src = sourceLang) => !!src && NzsLocal.norm(src) === NzsLocal.norm(settings.targetLang);
+
   function update() {
     scheduled = false;
 
-    if (!settings.enabled) {
+    if (!settings.enabled || sameLang()) {
       if (overlay?.style.display === 'block') render('', null);
       lastText = '';
       return;
