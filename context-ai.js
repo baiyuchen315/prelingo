@@ -40,9 +40,10 @@ const NzsContext = (() => {
     'of this part; (3) using those scenes, list terms from THIS part of the subtitles that a literal, line-by-line translation ' +
     'would get wrong, of one kind. ' +
     'Also list the names (first names, last names, nicknames) of the people in this part under "people". ' +
-    'kind "sense": an ordinary word whose meaning HERE differs from its most common dictionary meaning, so a translator ' +
-    'would pick the wrong sense. The rewrite keeps the word and adds 1-3 words that pin down the meaning used in THIS story ' +
-    '(format: "<word>" -> "<clarifying words> <word>"). ' +
+    'kind "sense": a single ordinary word whose meaning HERE differs from its most common dictionary meaning, so a translator ' +
+    'would pick the wrong sense. The rewrite is that same word with one to three plain words added directly before or after it ' +
+    'that pin down the meaning used in this story. Use only plain words: no brackets, quotes, symbols or punctuation. ' +
+    'Most episodes have no such word at all; then return an empty list. ' +
     'Base every term on these subtitles only; never reuse terms from these instructions. ' +
     'Do NOT reword, paraphrase or explain anything else: translators already handle ordinary words, idioms, legal and technical ' +
     'terms well enough, and rewording them makes translations worse. When in doubt, leave it out. ' +
@@ -232,6 +233,11 @@ const NzsContext = (() => {
         if (!term || !rewrite) return 'empty';
         if (kind === 'product') return 'name notes are turned off (the model got facts wrong, e.g. Scotch -> Scotch brandy)';
         if (kind !== 'sense') return 'rewording is turned off (only keep-the-word clarifications are used)';
+        if (/\s/.test(term)) return 'only single words are clarified';
+        const w = "[\\p{L}][\\p{L}'’-]*";
+        const te = escapeRe(term);
+        if (!new RegExp(`^(${w}\\s+){1,3}${te}$|^${te}(\\s+${w}){1,3}$`, 'iu').test(rewrite))
+          return 'not plain words added before or after the word';
         if (rewrite.split(/\s+/).length - term.split(/\s+/).length > 3) return 'too many words added';
         if (seen.has(key)) return 'duplicate';
         const keepsWord = kind === 'sense' || kind === 'product';
