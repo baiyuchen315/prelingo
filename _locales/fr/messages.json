@@ -211,5 +211,8 @@
   },
   "apiSavedModel": {
     "message": "Enregistré. Modèle : {model}"
+  },
+  "errNetwork": {
+    "message": "Erreur réseau avec l’IA ({detail})"
   }
 }

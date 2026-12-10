@@ -211,5 +211,8 @@
   },
   "apiSavedModel": {
     "message": "Saved. Model: {model}"
+  },
+  "errNetwork": {
+    "message": "Network error talking to the AI ({detail})"
   }
 }

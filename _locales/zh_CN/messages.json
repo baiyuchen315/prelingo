@@ -211,5 +211,8 @@
   },
   "apiSavedModel": {
     "message": "已保存，模型：{model}"
+  },
+  "errNetwork": {
+    "message": "连接 AI 时网络出错（{detail}）"
   }
 }

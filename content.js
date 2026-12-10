@@ -512,7 +512,8 @@
     const result = {};
     // AI 引擎：每次多送一些、少发几次请求（免费额度按每分钟请求数限流）
     const ai = settings.engine === 'llm';
-    const chunks = ai ? makeChunks(lines, 80, 3000) : makeChunks(lines);
+    const chunks = ai ? makeChunks(lines, 40, 1800) : makeChunks(lines);
+    const retryLater = []; // 失败的批次：整集跑完后再补翻一轮
     let next = 0;
     let failed = 0;
 
@@ -536,6 +537,7 @@
         } else {
           progress.failed += chunk.length;
           failed += chunk.length;
+          retryLater.push(chunk);
           diag.lastError = { message: String(resp?.error || 'translation request failed').slice(0, 300), at: new Date().toISOString() };
         }
         schedule(); // 当前这句可能刚好翻好了
@@ -543,6 +545,26 @@
     }
 
     await Promise.all(Array.from({ length: ai ? 2 : CONCURRENCY }, worker));
+    // 补翻：等几秒再把失败的批次重翻一次
+    if (retryLater.length && gen === prefetchGen) {
+      await new Promise((r) => setTimeout(r, 5000));
+      for (const chunk of retryLater) {
+        if (gen !== prefetchGen) return;
+        const resp = await translateLines(chunk, src, brief);
+        if (!resp?.ok) continue;
+        chunk.forEach((text, i) => {
+          const tr = resp.translations[i];
+          if (!tr) return;
+          const n = P.normalize(text);
+          pre.set(n, tr);
+          result[n] = tr;
+        });
+        progress.failed -= chunk.length;
+        progress.done += chunk.length;
+        failed -= chunk.length;
+        schedule();
+      }
+    }
     if (refining && !(await refining)) usedFallback = true; // 本地 AI 还没好：先不存，好了再改
     for (const [n, t] of refined) result[n] = t;
     // 用了 Google 临时代替的不存：下次模型就绪后重新离线翻译

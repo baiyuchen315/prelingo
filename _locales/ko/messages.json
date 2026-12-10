@@ -211,5 +211,8 @@
   },
   "apiSavedModel": {
     "message": "저장했습니다. 모델: {model}"
+  },
+  "errNetwork": {
+    "message": "AI 연결 중 네트워크 오류({detail})"
   }
 }

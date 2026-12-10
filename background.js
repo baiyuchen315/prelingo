@@ -41,14 +41,30 @@ async function googleTranslate(text, tl) {
 }
 
 // AI 引擎：任意 OpenAI 兼容的 /chat/completions 接口（OpenAI、OpenRouter、DeepSeek、Ollama、LM Studio 等）
-// Free tiers (e.g. Gemini) limit requests per minute: on 429/503 wait and try again
+// Free tiers (e.g. Gemini) limit requests per minute, and long requests sometimes drop.
+// Retry on 429/503, network errors and timeouts; keep the service worker awake while waiting.
 async function llmFetch(url, init) {
-  for (let attempt = 0; ; attempt++) {
-    const res = await fetch(url, init);
-    if ((res.status !== 429 && res.status !== 503) || attempt >= 4) return res;
-    const after = Number(res.headers.get('retry-after'));
-    const wait = after > 0 ? Math.min(after, 60) * 1000 : [2000, 5000, 10000, 20000][attempt];
-    await new Promise((r) => setTimeout(r, wait));
+  const keepAlive = setInterval(() => chrome.runtime.getPlatformInfo(() => {}), 20000);
+  try {
+    for (let attempt = 0; ; attempt++) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 90000);
+      let res;
+      try {
+        res = await fetch(url, { ...init, signal: ctrl.signal });
+      } catch (err) {
+        if (attempt >= 4) throw new Error(t('errNetwork', { detail: ctrl.signal.aborted ? 'timeout' : String(err?.message || err) }));
+        await new Promise((r) => setTimeout(r, [2000, 5000, 10000, 20000][attempt]));
+        continue;
+      } finally {
+        clearTimeout(timer);
+      }
+      if ((res.status !== 429 && res.status !== 503 && res.status !== 500) || attempt >= 4) return res;
+      const after = Number(res.headers.get('retry-after'));
+      await new Promise((r) => setTimeout(r, after > 0 ? Math.min(after, 60) * 1000 : [2000, 5000, 10000, 20000][attempt]));
+    }
+  } finally {
+    clearInterval(keepAlive);
   }
 }
 
