@@ -4,9 +4,8 @@
 // dictionary sense ("cartel" -> the economics term). Before translating, we let the
 // on-device model read the episode once and list words that mean something else in
 // this story, each with a clearer rewrite that keeps the original word
-// ("cartel" -> "drug cartel"), and proper names viewers may not know get what they are
-// ("Calvados" -> "Calvados apple brandy"). Nothing else is reworded: in real episodes
-// rewording made translations worse. The rewrites are applied to the source lines
+// ("cartel" -> "drug cartel"). Nothing else is changed: in real episodes rewording
+// made translations worse, and notes on names got facts wrong ("Scotch brandy"). The rewrites are applied to the source lines
 // before they go to the translator. The model only works in en/ja/es/de/fr, which is fine:
 // it never writes the translation, only clarifies the original.
 const NzsContext = (() => {
@@ -39,14 +38,12 @@ const NzsContext = (() => {
     'what is happening on screen in each scene. ' +
     'Your job: (1) describe the setting in one short sentence; (2) under "scenes", note in a few words what happens in each scene ' +
     'of this part; (3) using those scenes, list terms from THIS part of the subtitles that a literal, line-by-line translation ' +
-    'would get wrong, of two kinds. ' +
+    'would get wrong, of one kind. ' +
     'Also list the names (first names, last names, nicknames) of the people in this part under "people". ' +
     'kind "sense": an ordinary word whose meaning HERE differs from its most common dictionary meaning, so a translator ' +
     'would pick the wrong sense. The rewrite keeps the word and adds 1-3 words that pin down the meaning used in THIS story ' +
     '(format: "<word>" -> "<clarifying words> <word>"). ' +
-    'kind "product": a proper name (written with a capital letter) of a drink, food, product, shop, brand or company that viewers ' +
-    'may not recognize. The rewrite keeps the name and adds what it is in 1-3 words (format: "<Name>" -> "<Name> <what it is>"). ' +
-    'Common nouns are never "product". Base every term on these subtitles only; never reuse terms from these instructions. ' +
+    'Base every term on these subtitles only; never reuse terms from these instructions. ' +
     'Do NOT reword, paraphrase or explain anything else: translators already handle ordinary words, idioms, legal and technical ' +
     'terms well enough, and rewording them makes translations worse. When in doubt, leave it out. ' +
     'Never list people\'s names or place names. Never list anything already clear. Only list terms you are confident about, ' +
@@ -65,7 +62,7 @@ const NzsContext = (() => {
           type: 'object',
           properties: {
             term: { type: 'string' },
-            kind: { type: 'string', enum: ['sense', 'product'] },
+            kind: { type: 'string', enum: ['sense'] },
             rewrite: { type: 'string' },
             confidence: { type: 'number' }
           },
@@ -233,7 +230,8 @@ const NzsContext = (() => {
       const kind = t.kind === 'product' ? 'product' : t.kind === 'sense' || !t.kind ? 'sense' : t.kind;
       const why = (() => {
         if (!term || !rewrite) return 'empty';
-        if (kind !== 'sense' && kind !== 'product') return 'rewording is turned off (only keep-the-word clarifications are used)';
+        if (kind === 'product') return 'name notes are turned off (the model got facts wrong, e.g. Scotch -> Scotch brandy)';
+        if (kind !== 'sense') return 'rewording is turned off (only keep-the-word clarifications are used)';
         if (rewrite.split(/\s+/).length - term.split(/\s+/).length > 3) return 'too many words added';
         if (seen.has(key)) return 'duplicate';
         const keepsWord = kind === 'sense' || kind === 'product';
