@@ -202,5 +202,14 @@
   },
   "geminiGetKey": {
     "message": "Gemini キーを無料で取得"
+  },
+  "saving": {
+    "message": "保存中…"
+  },
+  "badKey": {
+    "message": "この API キーは使えません。全部コピーできているか確認してください。"
+  },
+  "apiSavedModel": {
+    "message": "保存しました。モデル：{model}"
   }
 }

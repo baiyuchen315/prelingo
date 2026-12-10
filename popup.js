@@ -70,47 +70,75 @@ async function init() {
 
   // AI settings: saved with the button, which also asks for access to that API's host
   $('saveApi').addEventListener('click', async () => {
+    const btn = $('saveApi');
+    const out = $('apiStatus');
+    const say = (text, error = false) => {
+      out.textContent = text;
+      out.style.color = error ? '#cf1322' : '#389e0d';
+    };
     const base = $('apiBaseUrl').value.trim() || NZS_DEFAULTS.apiBaseUrl;
     let origin;
     try {
       origin = new URL(base).origin;
     } catch {
-      setStatus(t('badUrl'), true);
+      say(t('badUrl'), true);
       return;
     }
-
-    const granted = await chrome.permissions.request({ origins: [origin + '/*'] });
-    if (!granted) {
-      setStatus(t('needPermission', { origin }), true);
-      return;
+    btn.disabled = true;
+    btn.textContent = t('saving');
+    say('');
+    try {
+      const granted = await chrome.permissions.request({ origins: [origin + '/*'] });
+      if (!granted) {
+        say(t('needPermission', { origin }), true);
+        return;
+      }
+      const key = $('apiKey').value.trim();
+      // Gemini: check the key, and make sure the model is one this key can use
+      if (isGemini(base) && key) {
+        const r = await geminiModels(base, key);
+        if (!r.ok && [400, 401, 403].includes(r.status)) {
+          say(t('badKey'), true);
+          return;
+        }
+        const model = $('apiModel').value.trim();
+        if (r.ok && (!model || !r.ids.includes(model.replace(/^models\//, '')))) $('apiModel').value = chooseFlash(r.ids);
+        else if (!model) $('apiModel').value = 'gemini-flash-latest';
+      }
+      await chrome.storage.sync.set({ apiBaseUrl: base, apiModel: $('apiModel').value.trim(), engine: $('engine').value });
+      await chrome.storage.local.set({ apiKey: key });
+      refreshUi();
+      say(t('apiSavedModel', { model: $('apiModel').value.trim() || '—' }));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = t('saveApi');
     }
-
-    // Gemini with no model chosen: pick one the key can use
-    if (isGemini(base) && !$('apiModel').value.trim() && $('apiKey').value.trim()) {
-      $('apiModel').value = await pickGeminiModel(base, $('apiKey').value.trim());
-    }
-    await chrome.storage.sync.set({ apiBaseUrl: base, apiModel: $('apiModel').value.trim(), engine: $('engine').value });
-    await chrome.storage.local.set({ apiKey: $('apiKey').value.trim() });
-    refreshUi();
-    setStatus(t('apiSaved'));
   });
 }
 
-// The newest general-purpose Flash model this key can use
-async function pickGeminiModel(base, key) {
+// Ask Gemini which models this key can use (also tells us whether the key works)
+async function geminiModels(base, key) {
   try {
     const res = await fetch(base.replace(/\/+$/, '') + '/models', { headers: { Authorization: 'Bearer ' + key } });
+    if (!res.ok) return { ok: false, status: res.status, ids: [] };
     const data = await res.json();
-    const ids = (data.data || data.models || [])
-      .map((m) => String(m.id || m.name || '').replace(/^models\//, ''))
-      .filter((id) => /^gemini-[\d.]+-flash$/.test(id));
-    const ver = (id) => parseFloat(id.match(/gemini-([\d.]+)/)[1]);
-    ids.sort((a, b) => ver(b) - ver(a));
-    if (ids[0]) return ids[0];
+    const ids = (data.data || data.models || []).map((m) => String(m.id || m.name || '').replace(/^models\//, ''));
+    return { ok: true, ids };
   } catch {
-    /* fall through */
+    return { ok: false, status: 0, ids: [] };
   }
-  return 'gemini-flash-latest';
+}
+
+// The newest general-purpose Flash model in the list
+function chooseFlash(ids) {
+  const flash = ids.filter((id) => /^gemini-[\d.]+-flash$/.test(id));
+  const ver = (id) => parseFloat(id.match(/gemini-([\d.]+)/)[1]);
+  flash.sort((a, b) => ver(b) - ver(a));
+  return flash[0] || 'gemini-flash-latest';
+}
+
+async function pickGeminiModel(base, key) {
+  return chooseFlash((await geminiModels(base, key)).ids);
 }
 
 // One-click setup for Google's free Gemini API

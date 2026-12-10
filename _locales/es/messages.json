@@ -202,5 +202,14 @@
   },
   "geminiGetKey": {
     "message": "Obtener clave gratis de Gemini"
+  },
+  "saving": {
+    "message": "Guardando…"
+  },
+  "badKey": {
+    "message": "Esta clave de API no funciona. Comprueba que la copiaste entera."
+  },
+  "apiSavedModel": {
+    "message": "Guardado. Modelo: {model}"
   }
 }

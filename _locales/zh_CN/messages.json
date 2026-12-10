@@ -202,5 +202,14 @@
   },
   "geminiGetKey": {
     "message": "免费获取 Gemini Key"
+  },
+  "saving": {
+    "message": "正在保存…"
+  },
+  "badKey": {
+    "message": "这个 API Key 无效，请确认复制完整。"
+  },
+  "apiSavedModel": {
+    "message": "已保存，模型：{model}"
   }
 }

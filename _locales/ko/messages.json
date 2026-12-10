@@ -202,5 +202,14 @@
   },
   "geminiGetKey": {
     "message": "무료 Gemini 키 받기"
+  },
+  "saving": {
+    "message": "저장하는 중…"
+  },
+  "badKey": {
+    "message": "이 API 키를 사용할 수 없습니다. 전부 복사했는지 확인하세요."
+  },
+  "apiSavedModel": {
+    "message": "저장했습니다. 모델: {model}"
   }
 }
