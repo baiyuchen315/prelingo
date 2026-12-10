@@ -126,7 +126,7 @@
     "message": "AI API から応答がありませんでした"
   },
   "contextAware": {
-    "message": "文脈を踏まえた翻訳"
+    "message": "文脈を踏まえた翻訳（試験運用）"
   },
   "ctxReady": {
     "message": "文脈を理解 · 明確化した語：{n}"

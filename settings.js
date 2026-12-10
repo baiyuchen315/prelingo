@@ -9,7 +9,7 @@ const NZS_DEFAULTS = {
   position: 'above',         // 'above' 原字幕上方 | 'below' 原字幕下方
   hideOriginal: false,       // 只显示中文
   offsetY: 0,                // 上下微调（px），正数往上
-  contextAware: true,        // 翻译前先通读整集，理解剧情（本地大模型 / AI 引擎）
+  contextAware: false,       // 实验性：翻译前先通读整集（本地大模型 / AI 引擎），默认关闭
   apiBaseUrl: 'https://api.openai.com/v1',
   apiModel: ''
 };

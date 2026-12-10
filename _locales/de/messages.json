@@ -126,7 +126,7 @@
     "message": "Die KI-API hat nichts zurückgegeben"
   },
   "contextAware": {
-    "message": "Kontextbezogene Übersetzung"
+    "message": "Kontextbezogene Übersetzung (experimentell)"
   },
   "ctxReady": {
     "message": "Kontext verstanden · präzisierte Begriffe: {n}"

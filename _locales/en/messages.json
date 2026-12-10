@@ -126,7 +126,7 @@
     "message": "The AI API returned nothing"
   },
   "contextAware": {
-    "message": "Context-aware translation"
+    "message": "Context-aware translation (experimental)"
   },
   "ctxReady": {
     "message": "Context understood · terms clarified: {n}"

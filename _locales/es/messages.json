@@ -126,7 +126,7 @@
     "message": "La API de IA no devolvió nada"
   },
   "contextAware": {
-    "message": "Traducción según el contexto"
+    "message": "Traducción según el contexto (experimental)"
   },
   "ctxReady": {
     "message": "Contexto entendido · términos aclarados: {n}"

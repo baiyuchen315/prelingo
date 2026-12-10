@@ -126,7 +126,7 @@
     "message": "AI 介面沒有回傳內容"
   },
   "contextAware": {
-    "message": "結合上下文翻譯"
+    "message": "結合上下文翻譯（實驗性）"
   },
   "ctxReady": {
     "message": "已理解上下文 · 校正 {n} 個詞"

@@ -126,7 +126,7 @@
     "message": "AI API가 아무것도 반환하지 않았습니다"
   },
   "contextAware": {
-    "message": "문맥을 고려한 번역"
+    "message": "문맥을 고려한 번역(실험적)"
   },
   "ctxReady": {
     "message": "문맥 이해 완료 · 명확화한 단어: {n}"

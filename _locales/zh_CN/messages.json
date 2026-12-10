@@ -126,7 +126,7 @@
     "message": "AI 接口返回为空"
   },
   "contextAware": {
-    "message": "结合上下文翻译"
+    "message": "结合上下文翻译（实验性）"
   },
   "ctxReady": {
     "message": "已理解上下文 · 校正 {n} 个词"
