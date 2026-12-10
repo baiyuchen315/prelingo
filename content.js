@@ -536,6 +536,7 @@
         } else {
           progress.failed += chunk.length;
           failed += chunk.length;
+          diag.lastError = { message: String(resp?.error || 'translation request failed').slice(0, 300), at: new Date().toISOString() };
         }
         schedule(); // 当前这句可能刚好翻好了
       }
@@ -575,6 +576,15 @@
         sourceLang,
         onDeviceModel: { hasApi: NzsContext.hasApi, ...NzsContext.state },
         ...diag,
+        prefetch: { ...progress },
+        lastError: diag.lastError || null,
+        ai: settings.engine === 'llm'
+          ? {
+              host: (() => { try { return new URL(settings.apiBaseUrl).host; } catch { return ''; } })(),
+              model: settings.apiModel,
+              brief: { ...briefState, glossary: activeBrief?.glossary?.slice(0, 40) || [] }
+            }
+          : undefined,
         reading: NzsContext.report
         })));
       } catch (err) {
@@ -804,6 +814,7 @@
   }
 
   function showError(message, rect) {
+    diag.lastError = { message: String(message).slice(0, 300), at: new Date().toISOString() };
     render(t('errPrefix') + ' ' + message, rect, true);
     clearTimeout(errorTimer);
     errorTimer = setTimeout(() => {
