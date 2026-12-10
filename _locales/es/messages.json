@@ -193,5 +193,14 @@
   },
   "sameLang": {
     "message": "Los subtítulos ya están en el idioma de destino. Elige otro idioma arriba."
+  },
+  "geminiSetup": {
+    "message": "Mejora gratis: traducción con IA de Gemini"
+  },
+  "geminiSteps": {
+    "message": "Consigue una clave gratis con tu cuenta de Google, pégala abajo en API Key y guarda. El modelo se elige solo."
+  },
+  "geminiGetKey": {
+    "message": "Obtener clave gratis de Gemini"
   }
 }

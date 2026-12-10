@@ -193,5 +193,14 @@
   },
   "sameLang": {
     "message": "Die Untertitel sind bereits in der Zielsprache. Wähle oben eine andere Sprache."
+  },
+  "geminiSetup": {
+    "message": "Kostenloses Upgrade: KI-Übersetzung mit Gemini"
+  },
+  "geminiSteps": {
+    "message": "Hol dir mit deinem Google-Konto einen kostenlosen Key, füge ihn unten bei API Key ein und speichere. Das Modell wird automatisch gewählt."
+  },
+  "geminiGetKey": {
+    "message": "Kostenlosen Gemini-Key holen"
   }
 }

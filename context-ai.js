@@ -11,7 +11,8 @@
 const NzsContext = (() => {
   const hasApi = typeof self.LanguageModel !== 'undefined';
   const LANGS = new Set(['en', 'ja', 'es', 'de', 'fr']);
-  const PART_CHARS = 3500; // read the episode in parts of this size
+  const PART_CHARS = 3500; // smallest part size; grows with the model's input quota (see partSize)
+  const PART_CHARS_MAX = 12000;
   const MAX_PARTS = 16; // ~56k characters: more than a feature film
   const MIN_CONFIDENCE = 0.8;
   const MAX_REWRITES = 10; // per episode
@@ -164,13 +165,25 @@ const NzsContext = (() => {
     return false;
   }
 
+  // How much one prompt can hold: the model reports its input quota in tokens (~3 characters each for
+  // subtitles); leave room for the instructions, the episode summary and the previous part's ending
+  function partSize(session) {
+    const quota = Number(session?.inputQuota);
+    if (!(quota > 0)) return PART_CHARS;
+    return Math.max(PART_CHARS, Math.min(PART_CHARS_MAX, Math.floor((quota - 2200) * 3)));
+  }
+
+  const SUMMARY =
+    'You summarize parts of the subtitles of a show or video. Reply with at most two short plain sentences: ' +
+    'what happens in this part, where, and who is involved. No lists, no quotes.';
+
   // Split the whole episode into parts the on-device model can read in one go
-  function parts(lines) {
+  function parts(lines, size = PART_CHARS) {
     const out = [];
     let cur = [];
     let len = 0;
     for (const l of lines) {
-      if (len + l.length > PART_CHARS && cur.length) {
+      if (len + l.length > size && cur.length) {
         out.push(cur.join('\n'));
         cur = [];
         len = 0;
@@ -291,8 +304,36 @@ const NzsContext = (() => {
         ...opts(lang),
         initialPrompts: [{ role: 'system', content: SYSTEM }]
       });
-      const chunks = parts(lines);
+      const chunks = parts(lines, partSize(base_));
       rep.parts = chunks.length;
+      rep.partChars = partSize(base_);
+      rep.inputQuota = Number(base_.inputQuota) || null;
+
+      // Round 1: a short summary of every part, so each part is later judged knowing the whole episode
+      const summaries = [];
+      let sumBase;
+      try {
+        sumBase = await self.LanguageModel.create({ ...opts(lang), initialPrompts: [{ role: 'system', content: SUMMARY }] });
+        for (let i = 0; i < chunks.length; i++) {
+          const ses = sumBase.clone ? await sumBase.clone() : sumBase;
+          try {
+            const out = await ses.prompt(`Part ${i + 1} of ${chunks.length}:\n${chunks[i]}`);
+            summaries.push(`Part ${i + 1}: ${String(out).replace(/\s+/g, ' ').trim().slice(0, 240)}`);
+          } catch (err) {
+            rep.failedParts.push({ part: i + 1, round: 'summary', error: String(err?.name || '') + ': ' + String(err?.message || err).slice(0, 200) });
+          } finally {
+            if (ses !== sumBase) ses.destroy?.();
+          }
+          state.progress = Math.round(((i + 1) / chunks.length) * 40);
+          publish();
+        }
+      } catch (err) {
+        rep.summaryError = String(err?.name || '') + ': ' + String(err?.message || err).slice(0, 200);
+      } finally {
+        sumBase?.destroy?.();
+      }
+      const synopsis = summaries.join('\n').slice(0, 2600);
+      rep.synopsis = summaries;
       const best = new Map(); // term -> highest-confidence entry
       let setting = '';
       const people = [];
@@ -300,9 +341,13 @@ const NzsContext = (() => {
         // fresh context for each part, so earlier parts don't fill up the model's memory
         const session = base_.clone ? await base_.clone() : base_;
         try {
+          // Round 2: each part with the whole-episode summary and the end of the previous part
+          const tail = i > 0 ? chunks[i - 1].slice(-600) : '';
           const prompt =
             (title ? `Title: ${title}\n` : '') +
             (setting ? `Setting: ${setting}\n` : '') +
+            (synopsis ? `Episode summary:\n${synopsis}\n\n` : '') +
+            (tail ? `End of the previous part:\n${tail}\n\n` : '') +
             `Part ${i + 1} of ${chunks.length}. Subtitles:\n${chunks[i]}`;
           let data;
           try {
@@ -328,7 +373,7 @@ const NzsContext = (() => {
         } finally {
           if (session !== base_) session.destroy?.();
         }
-        state.progress = Math.min(95, Math.round(((i + 1) / chunks.length) * 100));
+        state.progress = Math.min(99, 40 + Math.round(((i + 1) / chunks.length) * 60));
         publish();
       }
       const rejected = [];

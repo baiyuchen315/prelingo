@@ -193,5 +193,14 @@
   },
   "sameLang": {
     "message": "These subtitles are already in the language you translate into. Pick another language above."
+  },
+  "geminiSetup": {
+    "message": "Free upgrade: AI translation with Gemini"
+  },
+  "geminiSteps": {
+    "message": "Get a free key with your Google account, paste it into API Key below, then save. The model is chosen for you."
+  },
+  "geminiGetKey": {
+    "message": "Get a free Gemini key"
   }
 }

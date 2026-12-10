@@ -20,6 +20,7 @@ WHY PRELINGO
 • Pre-translated: Prelingo picks up the episode's subtitle file and translates it ahead of time. No waiting for each line.
 • Free, no API key: works out of the box. No sign-up, no ads, no account.
 • Private by default: uses Chrome's built-in offline translator, so subtitles never leave your computer. If the offline model isn't ready or doesn't cover your language, it uses free Google Translate instead.
+• Optional AI translation: one-click setup with a free Gemini key; the AI reads the whole episode first and keeps names and terms consistent.
 • Context-aware translation (experimental, off by default): reads the episode first, so words like “cartel” are translated as a drug cartel, not the economics term. Runs on your device with Chrome's built-in AI (needs at least 16 GB of RAM).
 • Open source (MIT): every line of code is on GitHub.
 
@@ -48,6 +49,7 @@ Prelingo 会在主流视频和网课网站的原字幕旁边显示翻译，而�
 • 提前翻译：自动获取整集字幕文件并预先翻译，不用一句一句等。
 • 免费，无需 API Key：装好即用，不用注册，没有广告。
 • 默认保护隐私：使用 Chrome 内置的离线翻译，字幕不会离开你的电脑。离线模型还没就绪或不支持你的语言时，自动改用免费的 Google 翻译。
+• 可选 AI 翻译：一键用免费的 Gemini Key 启用，AI 会先通读整集，人名和术语前后一致。
 • 结合上下文翻译（实验性，默认关闭）：翻译前先通读整集，cartel 这类词会按剧情译成“贩毒集团”，而不是“卡特尔”。用 Chrome 内置 AI 在本机完成（需要至少 16 GB 内存）。
 • 开源（MIT 协议）：全部代码公开在 GitHub。
 

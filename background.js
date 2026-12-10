@@ -41,6 +41,17 @@ async function googleTranslate(text, tl) {
 }
 
 // AI 引擎：任意 OpenAI 兼容的 /chat/completions 接口（OpenAI、OpenRouter、DeepSeek、Ollama、LM Studio 等）
+// Free tiers (e.g. Gemini) limit requests per minute: on 429/503 wait and try again
+async function llmFetch(url, init) {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, init);
+    if ((res.status !== 429 && res.status !== 503) || attempt >= 4) return res;
+    const after = Number(res.headers.get('retry-after'));
+    const wait = after > 0 ? Math.min(after, 60) * 1000 : [2000, 5000, 10000, 20000][attempt];
+    await new Promise((r) => setTimeout(r, wait));
+  }
+}
+
 // Story context gathered by reading the whole episode first (see llmBrief)
 function briefPrompt(brief) {
   if (!brief) return '';
@@ -82,7 +93,7 @@ async function llmBrief(lines, title, s) {
 
   const headers = { 'Content-Type': 'application/json' };
   if (s.apiKey) headers.Authorization = 'Bearer ' + s.apiKey;
-  const res = await fetch(s.apiBaseUrl.replace(/\/+$/, '') + '/chat/completions', {
+  const res = await llmFetch(s.apiBaseUrl.replace(/\/+$/, '') + '/chat/completions', {
     method: 'POST',
     headers,
     body: JSON.stringify({
@@ -120,7 +131,7 @@ async function llmTranslate(text, context, s, brief) {
   const headers = { 'Content-Type': 'application/json' };
   if (s.apiKey) headers.Authorization = 'Bearer ' + s.apiKey;
 
-  const res = await fetch(s.apiBaseUrl.replace(/\/+$/, '') + '/chat/completions', {
+  const res = await llmFetch(s.apiBaseUrl.replace(/\/+$/, '') + '/chat/completions', {
     method: 'POST',
     headers,
     body: JSON.stringify({
@@ -203,7 +214,7 @@ async function llmBatch(lines, s, brief) {
   const headers = { 'Content-Type': 'application/json' };
   if (s.apiKey) headers.Authorization = 'Bearer ' + s.apiKey;
 
-  const res = await fetch(s.apiBaseUrl.replace(/\/+$/, '') + '/chat/completions', {
+  const res = await llmFetch(s.apiBaseUrl.replace(/\/+$/, '') + '/chat/completions', {
     method: 'POST',
     headers,
     body: JSON.stringify({

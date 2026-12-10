@@ -30,8 +30,13 @@ function writeValue(id, value) {
   else el.value = value;
 }
 
+const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/openai';
+const isGemini = (base) => /generativelanguage\.googleapis\.com/.test(base || '');
+
 function refreshUi() {
   $('llmBox').style.display = $('engine').value === 'llm' ? 'grid' : 'none';
+  $('geminiSetup').hidden = $('engine').value === 'llm' && isGemini($('apiBaseUrl').value);
+  $('geminiSteps').hidden = !($('engine').value === 'llm' && isGemini($('apiBaseUrl').value) && !$('apiKey').value);
   $('fontSizeVal').textContent = $('fontSize').value + 'px';
   const off = Number($('offsetY').value);
   $('offsetYVal').textContent = off === 0 ? '' : off > 0 ? `↑${off}px` : `↓${-off}px`;
@@ -80,11 +85,45 @@ async function init() {
       return;
     }
 
-    await chrome.storage.sync.set({ apiBaseUrl: base, apiModel: $('apiModel').value.trim() });
+    // Gemini with no model chosen: pick one the key can use
+    if (isGemini(base) && !$('apiModel').value.trim() && $('apiKey').value.trim()) {
+      $('apiModel').value = await pickGeminiModel(base, $('apiKey').value.trim());
+    }
+    await chrome.storage.sync.set({ apiBaseUrl: base, apiModel: $('apiModel').value.trim(), engine: $('engine').value });
     await chrome.storage.local.set({ apiKey: $('apiKey').value.trim() });
+    refreshUi();
     setStatus(t('apiSaved'));
   });
 }
+
+// The newest general-purpose Flash model this key can use
+async function pickGeminiModel(base, key) {
+  try {
+    const res = await fetch(base.replace(/\/+$/, '') + '/models', { headers: { Authorization: 'Bearer ' + key } });
+    const data = await res.json();
+    const ids = (data.data || data.models || [])
+      .map((m) => String(m.id || m.name || '').replace(/^models\//, ''))
+      .filter((id) => /^gemini-[\d.]+-flash$/.test(id));
+    const ver = (id) => parseFloat(id.match(/gemini-([\d.]+)/)[1]);
+    ids.sort((a, b) => ver(b) - ver(a));
+    if (ids[0]) return ids[0];
+  } catch {
+    /* fall through */
+  }
+  return 'gemini-flash-latest';
+}
+
+// One-click setup for Google's free Gemini API
+$('geminiSetup').addEventListener('click', async (e) => {
+  e.preventDefault();
+  $('engine').value = 'llm';
+  $('apiBaseUrl').value = GEMINI_BASE;
+  if (!/gemini/.test($('apiModel').value)) $('apiModel').value = '';
+  refreshUi(); // the engine is saved together with the key
+  $('apiKey').focus();
+});
+$('geminiGetKey').addEventListener('click', () => chrome.tabs.create({ url: 'https://aistudio.google.com/apikey' }));
+$('apiKey').addEventListener('input', refreshUi);
 
 function showLine(el, text, color = '') {
   el.textContent = text;

@@ -193,5 +193,14 @@
   },
   "sameLang": {
     "message": "字幕已經是你選的目標語言了，請在上面換一種語言。"
+  },
+  "geminiSetup": {
+    "message": "免費升級：用 Gemini 做 AI 翻譯"
+  },
+  "geminiSteps": {
+    "message": "用 Google 帳號免費申請一個 Key，貼到下面的 API Key 裡再按儲存，模型會自動選好。"
+  },
+  "geminiGetKey": {
+    "message": "免費取得 Gemini Key"
   }
 }

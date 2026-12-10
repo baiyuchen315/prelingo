@@ -193,5 +193,14 @@
   },
   "sameLang": {
     "message": "Les sous-titres sont déjà dans la langue cible. Choisissez une autre langue ci-dessus."
+  },
+  "geminiSetup": {
+    "message": "Amélioration gratuite : traduction IA avec Gemini"
+  },
+  "geminiSteps": {
+    "message": "Obtenez une clé gratuite avec votre compte Google, collez-la ci-dessous dans API Key puis enregistrez. Le modèle est choisi pour vous."
+  },
+  "geminiGetKey": {
+    "message": "Obtenir une clé Gemini gratuite"
   }
 }

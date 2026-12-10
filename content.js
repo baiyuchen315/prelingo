@@ -159,12 +159,12 @@
     return cues.slice(i).concat(cues.slice(0, i));
   }
 
-  function makeChunks(lines) {
+  function makeChunks(lines, maxLines = CHUNK_LINES, maxChars = CHUNK_CHARS) {
     const chunks = [];
     let cur = [];
     let chars = 0;
     for (const l of lines) {
-      if (cur.length && (cur.length >= CHUNK_LINES || chars + l.length > CHUNK_CHARS)) {
+      if (cur.length && (cur.length >= maxLines || chars + l.length > maxChars)) {
         chunks.push(cur);
         cur = [];
         chars = 0;
@@ -501,7 +501,7 @@
     // AI 引擎：先让 AI 通读整集拿到术语表（只多一次请求）
     let brief = null;
     let usedFallback = false;
-    if (settings.engine === 'llm' && settings.contextAware) {
+    if (settings.engine === 'llm') { // AI 引擎总是先通读整集整理术语表（实验性开关只管本地 AI）
       brief = (await understand(id, cues, src))?.brief || null;
       if (gen !== prefetchGen) return;
     }
@@ -510,7 +510,9 @@
     const refining =
       settings.contextAware && settings.engine !== 'llm' ? refineTrack(id, cues, src, gen, lines, refined) : null;
     const result = {};
-    const chunks = makeChunks(lines);
+    // AI 引擎：每次多送一些、少发几次请求（免费额度按每分钟请求数限流）
+    const ai = settings.engine === 'llm';
+    const chunks = ai ? makeChunks(lines, 80, 3000) : makeChunks(lines);
     let next = 0;
     let failed = 0;
 
@@ -539,7 +541,7 @@
       }
     }
 
-    await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+    await Promise.all(Array.from({ length: ai ? 2 : CONCURRENCY }, worker));
     if (refining && !(await refining)) usedFallback = true; // 本地 AI 还没好：先不存，好了再改
     for (const [n, t] of refined) result[n] = t;
     // 用了 Google 临时代替的不存：下次模型就绪后重新离线翻译

@@ -22,6 +22,7 @@
         <option value="llm" data-i18n="engineLlm"></option>
       </select>
     </label>
+    <a id="geminiSetup" href="#" data-i18n="geminiSetup"></a>
 
     <label><span data-i18n="targetLang"></span>
       <select id="targetLang"></select>
@@ -33,6 +34,10 @@
   </section>
 
   <section id="llmBox">
+    <p id="geminiSteps" hidden>
+      <span data-i18n="geminiSteps"></span>
+      <button id="geminiGetKey" type="button" data-i18n="geminiGetKey"></button>
+    </p>
     <label><span data-i18n="apiBaseUrl"></span>
       <input id="apiBaseUrl" type="url" placeholder="https://api.openai.com/v1" />
     </label>

@@ -193,5 +193,14 @@
   },
   "sameLang": {
     "message": "字幕はすでに翻訳先の言語です。上で別の言語を選んでください。"
+  },
+  "geminiSetup": {
+    "message": "無料アップグレード：Gemini で AI 翻訳"
+  },
+  "geminiSteps": {
+    "message": "Google アカウントで無料のキーを取得し、下の API Key に貼り付けて保存してください。モデルは自動で選ばれます。"
+  },
+  "geminiGetKey": {
+    "message": "Gemini キーを無料で取得"
   }
 }
